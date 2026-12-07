@@ -14,43 +14,38 @@ views:
             grid_options:
               columns: full
             entities:
-              pv_power: sensor.epever_pv_power
-              pv_voltage: sensor.epever_pv_voltage
-              pv_current: sensor.epever_pv_current
-              pv1_voltage: sensor.epever_pv1_voltage
-              pv1_current: sensor.epever_pv1_current
-              pv1_power: sensor.epever_pv1_power
-              pv2_voltage: sensor.epever_pv2_voltage
-              pv2_current: sensor.epever_pv2_current
-              pv2_power: sensor.epever_pv2_power
-              pv_temperature: sensor.epever_pv_temperature
-              battery_power: sensor.epever_battery_power
-              battery_flow: sensor.epever_battery_flow
-              soc: sensor.epever_battery_state_of_charge
-              battery_voltage: sensor.epever_battery_voltage
-              battery_current: sensor.epever_battery_current
-              battery_voltage_status: sensor.epever_battery_voltage_status
-              battery_temperature: sensor.epever_battery_temperature
-              grid_power: sensor.epever_grid_power
-              grid_voltage: sensor.epever_grid_voltage
-              grid_current: sensor.epever_grid_current
-              grid_frequency: sensor.epever_grid_frequency
-              grid_status: sensor.epever_grid_status
-              home_power: sensor.epever_load_power
-              load_voltage: sensor.epever_load_voltage
-              load_current: sensor.epever_load_current
-              load_frequency: sensor.epever_load_frequency
-              charging_status: sensor.epever_charging_status
-              operating_mode: sensor.epever_operating_mode
-              fault: binary_sensor.epever_fault
-              device_temperature: sensor.epever_device_temperature
-              generation_today: sensor.epever_generation_today
-              generation_total: sensor.epever_generation_total
-              usage_today: sensor.epever_usage_today
-              usage_total: sensor.epever_usage_total
-              charging_mode: select.epever_charging_mode
-              discharging_mode: select.epever_discharging_mode
-              charge_control_mode: select.epever_charge_control_mode
+              pv_power: sensor.epever_solar_pv_power
+              pv1_voltage: sensor.epever_solar_pv1_voltage
+              pv1_current: sensor.epever_solar_pv1_current
+              pv1_power: sensor.epever_solar_pv1_power
+              pv2_voltage: sensor.epever_solar_pv2_voltage
+              pv2_current: sensor.epever_solar_pv2_current
+              pv2_power: sensor.epever_solar_pv2_power
+              pv_temperature: sensor.epever_solar_pv_temperature
+              battery_power: sensor.epever_solar_battery_power
+              battery_flow: sensor.epever_solar_battery_flow
+              soc: sensor.epever_solar_battery_state_of_charge
+              battery_voltage: sensor.epever_solar_battery_voltage
+              battery_current: sensor.epever_solar_battery_current
+              grid_power: sensor.epever_solar_grid_power
+              grid_voltage: sensor.epever_solar_grid_voltage
+              grid_current: sensor.epever_solar_grid_current
+              grid_frequency: sensor.epever_solar_grid_frequency
+              grid_status: sensor.epever_solar_grid_status
+              home_power: sensor.epever_solar_load_power
+              load_voltage: sensor.epever_solar_load_voltage
+              load_current: sensor.epever_solar_load_current
+              load_frequency: sensor.epever_solar_load_frequency
+              charging_status: sensor.epever_solar_charging_status
+              operating_mode: sensor.epever_solar_operating_mode
+              fault: binary_sensor.epever_solar_fault
+              generation_today: sensor.epever_solar_generation_today
+              generation_total: sensor.epever_solar_generation_total
+              usage_today: sensor.epever_solar_usage_today
+              usage_total: sensor.epever_solar_usage_total
+              charging_mode: select.epever_solar_charging_mode
+              discharging_mode: select.epever_solar_discharging_mode
+              charge_control_mode: select.epever_solar_charge_control_mode
             pv_max_w: 15000
             home_max_w: 15000
             grid_max_w: 10000
@@ -60,7 +55,7 @@ views:
             heading: Operating modes
             icon: mdi:swap-horizontal
           - type: tile
-            entity: select.epever_charging_mode
+            entity: select.epever_solar_charging_mode
             name: Charging mode
             icon: mdi:battery-arrow-up
             color: amber
@@ -68,7 +63,7 @@ views:
               - type: select-options
             features_position: bottom
           - type: tile
-            entity: select.epever_discharging_mode
+            entity: select.epever_solar_discharging_mode
             name: Discharging mode
             icon: mdi:battery-arrow-down
             color: light-blue
@@ -76,7 +71,7 @@ views:
               - type: select-options
             features_position: bottom
           - type: tile
-            entity: select.epever_charge_control_mode
+            entity: select.epever_solar_charge_control_mode
             name: Battery control
             icon: mdi:battery-cog
             color: teal

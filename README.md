@@ -1,71 +1,64 @@
-
-# Epever Solar Dashboard
-
-A polished, English-language Home Assistant Lovelace card for Epever solar systems. It brings PV production, battery state, grid import, home load, operating modes, and energy totals into one responsive view. The card is a single JavaScript file and has no external card dependencies.
+# Epever Solar for Home Assistant
 
 **Created by Davit Basiladze.**
 
-![Epever Solar Dashboard preview](preview.svg)
+Register behavior was identified with Solar Guardian and read-only data from the target inverter; Epever Wi-Fi adapter behavior was also cross-checked against the open-source [ha-epever project](https://github.com/zuzkins/ha-epever).
 
-## Features
+One Marketplace repository installs both the Epever Solar integration and its bundled dashboard card. During device setup, Home Assistant asks for the inverter name, IP address, TCP port, and Modbus unit ID, then checks the connection before adding the device.
 
-- Live PV total with an adjustable 0–15,000 W production bar by default, plus separate PV1 and PV2 readings; the maximum is hidden on the dashboard
-- Battery state display that switches between state of charge and voltage according to the selected battery control mode
-- Three separate Home Assistant select tiles for changing charging mode, discharging mode, and battery control mode
-- Circular grid and home load indicators; set their scale limits in the card editor
-- Battery, grid, PV and home voltage/current/power readings, available statuses, and temperatures
-- Daily and lifetime energy totals, when those sensors are available
-- Responsive layout for desktop and mobile
+![Epever Solar dashboard preview](preview.svg)
 
-The design is an original dashboard style and does not contain Epever logos or proprietary artwork.
+## What it includes
 
-## Install from HACS
+- Live PV1, PV2, and total solar power, with voltage and current readings
+- Battery voltage, current, power, state of charge, charging stage, and charge/discharge direction
+- Grid and home/load voltage, current, frequency, and power
+- Inverter operating and grid status, plus reported fault details
+- Daily and lifetime energy totals when the inverter exposes those counters
+- Home Assistant selectors for Charging Mode, Discharging Mode, and Battery Control Mode (Voltage/SOC)
+- A bundled energy-flow dashboard card, registered automatically when the integration is set up
 
-This is a Dashboard (frontend card) repository, separate from the Epever integration repository because HACS assigns each repository a single category.
+The card shows solar, battery, grid, and home flow in one responsive view. Its PV, home, and grid display ranges are editable in the card settings and stay hidden on the dashboard. With the default device name **Epever Solar**, the card finds the integration's entities automatically.
 
-Until it is accepted into the HACS default catalog, install it using HACS custom repositories:
+## Compatibility
 
-1. In HACS, open the three-dot menu and choose Custom repositories.
-2. Add https://github.com/DavitBasiladze/lovelace-epever-solar and choose Dashboard.
-3. Download Epever Solar Dashboard.
-4. Add the card resource if HACS does not register it automatically: /hacsfiles/lovelace-epever-solar/epever-solar.js, type JavaScript module.
-5. Add the card using custom:epever-solar-dashboard, or adapt dashboard-example.yaml to create a new view.
+This release targets Epever HP-AH hybrid inverters using an Epever Wi-Fi adapter configured as a **TCP Server**. The confirmed device in the development setup is an HP5542-AH hybrid inverter. Other models may use different Modbus registers and are not claimed as compatible yet.
 
-After the HACS maintainers accept the repository into the default catalog, it will be searchable under HACS → Dashboard after their catalog scan.
+The adapter must be reachable from Home Assistant on the local network. The default port is `9999` and the default Modbus unit ID is `1`.
 
-For manual installation, copy epever-solar.js into /config/www/ and register /local/epever-solar.js as a JavaScript module resource.
+## Install from the Home Assistant Marketplace
 
-## Configure entity IDs
+1. Open **Settings → Marketplace → Add from link**.
+2. Enter this repository's GitHub URL and select **Add**.
+3. If asked for a content type, choose **Integration**.
+4. Open **Epever Solar** and select **Install**. If Home Assistant asks for a restart, restart first; otherwise it opens the integration setup directly.
+5. If the setup form did not open, go to **Settings → Devices & services → Add integration**, then search for **Epever Solar**.
 
-The YAML example uses placeholder entity IDs such as sensor.epever_pv_power. Entity IDs differ between Home Assistant installations. Replace them with the IDs shown under Settings → Devices & services → Entities. Remove any optional mapping that your controller does not provide.
+The setup form asks for:
 
-The main live values use these keys:
+| Field | Example | Purpose |
+| --- | --- | --- |
+| Device name | `Epever Solar` | Home Assistant device and default dashboard entity prefix |
+| IP address or hostname | `192.168.10.19` | Address of the Epever Wi-Fi adapter |
+| TCP port | `9999` | Adapter's TCP Server port |
+| Modbus unit ID | `1` | Device address on the Modbus link |
 
-| Key | Purpose |
-| --- | --- |
-| pv_power | Total live PV production |
-| grid_power | Current grid import |
-| home_power | Current home/load power |
-| battery_power | Signed battery power: positive while charging and negative while discharging |
-| battery_flow | Battery charge/discharge status |
-| soc | Battery state of charge from 0 to 100 |
-| battery_voltage | Current battery voltage |
-| charge_control_mode | Selector whose state includes Voltage or SOC |
+The integration attempts a live read before saving the device. If it cannot connect, check the IP, TCP Server mode, port, unit ID, and network access from Home Assistant. This setup form is where each person enters the details for their own inverter.
 
-All other mappings in the example are optional. If a selector or sensor has a different entity ID in your setup, update the corresponding value.
+After the device is added, refresh the Home Assistant page. The dashboard card is already bundled and registered; add a manual card and select **Epever Solar Dashboard**, or use the provided [`dashboard-example.yaml`](dashboard-example.yaml) to create the full view with the three mode controls.
 
-## Scale settings
+## HACS on Home Assistant 2026.10 and earlier
 
-Open the card editor to set PV bar maximum (W), Home ring maximum (W), and Grid ring maximum (W). The scale numbers appear in the editor only; the dashboard shows the PV bar and circular indicators without their maximum values. Defaults are 15,000 W for PV, 15,000 W for home, and 10,000 W for grid. Each value can be set from 1 to 1,000,000 W.
+1. Open **HACS → ⋮ → Custom repositories**.
+2. Add the GitHub repository URL and select **Integration**.
+3. Download **Epever Solar**, restart Home Assistant, then add it from **Settings → Devices & services → Add integration**.
 
-## Change inverter modes
+The bundled card is served from the integration; install only this repository. Do not add a second copy as a separate dashboard repository.
 
-The main card reports the currently selected charging mode, discharging mode, and battery control mode. To change them from the same dashboard, use the three separate select tiles in dashboard-example.yaml, located below the energy card. Map those tiles to the write-capable select entities provided by your Epever integration. The card editor changes display scales only; it does not change inverter modes.
+## Publishing to the default catalog
+
+The repository can first be installed by its GitHub link. To appear in the default Marketplace catalog, it must be public, have a release, and pass the Marketplace/HACS validation and Hassfest checks; then its owner can submit it to the community catalog for review. Catalog inclusion is a separate maintainer review.
 
 ## License
 
-MIT. See LICENSE.
-
----
-
-Created by **Davit Basiladze**.
+MIT. See [`LICENSE`](LICENSE).

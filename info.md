@@ -1,7 +1,5 @@
-# Epever Solar Dashboard
+# Epever Solar
 
-A responsive Home Assistant card for live solar, battery, grid, and home energy monitoring.
+Connect an Epever HP-AH hybrid inverter to Home Assistant by IP address and port, monitor live solar, battery, grid, and load data, change the three supported operating modes, and use the bundled energy-flow dashboard card.
 
-![Dashboard preview](preview.svg)
-
-Install it through HACS as a Dashboard custom repository, then map the card to the sensor IDs in your Home Assistant setup. See [README.md](README.md) for setup details.
+Created by **Davit Basiladze**.
