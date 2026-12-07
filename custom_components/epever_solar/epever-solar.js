@@ -43,6 +43,12 @@ class EpeverSolarDashboard extends HTMLElement {
         .mode { border:1px solid #52d9bb42;background:#36c9b313;color:#a5f0db;border-radius:14px;padding:10px 13px;text-align:right;min-width:125px; }
         .mode small { display:block;color:#8ea6bc;text-transform:uppercase;letter-spacing:1.2px;font-size:9px;margin-bottom:4px; }
         .mode strong { font-size:13px; }
+        .fault-mode small {display:flex;align-items:center;justify-content:flex-end;gap:6px;}
+        .fault-mode .status-dot {width:6px;height:6px;border-radius:50%;background:#55d9b7;}
+        .fault-mode.has-fault {border-color:#ff718566;background:#ff718512;color:#ffb1bb;}
+        .fault-mode.has-fault .status-dot {background:#ff7185;box-shadow:0 0 10px #ff7185;}
+        .fault-mode.unknown {border-color:var(--line);background:#ffffff05;color:#b8c8d9;}
+        .fault-mode.unknown .status-dot {background:#91a0b2;box-shadow:none;}
         .status-group { display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap; }
         .source-mode { border-color:#56d8b466;background:#56d8b413;color:#a7f0d7; }
         .source-mode.bypass { border-color:#f4c66c66;background:#f4c66c12;color:#ffe2a1; }
@@ -71,6 +77,9 @@ class EpeverSolarDashboard extends HTMLElement {
         .energy-title {font-weight:800;letter-spacing:1.25px;text-transform:uppercase;}
         .details {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px;}
         .detail {padding:13px 14px;border:1px solid var(--line);border-radius:16px;background:#ffffff05;min-width:0;}
+        .energy-totals {grid-column:1/-1;}
+        .energy-totals .mini-grid {grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 14px;}
+        .energy-totals .mini-grid > div {min-width:0;padding:5px 0;border-bottom:1px solid #ffffff0a;}
         .diagnostics {grid-column:1/-1;padding:0;overflow:hidden;}
         .diagnostics summary {list-style:none;cursor:pointer;margin:0;padding:13px 14px;}
         .diagnostics summary::-webkit-details-marker {display:none;}
@@ -94,9 +103,9 @@ class EpeverSolarDashboard extends HTMLElement {
         .history-value:hover {color:#83ddff;text-decoration:underline;text-underline-offset:3px;}
         .history-value:focus-visible {outline:2px solid #71c9ff;outline-offset:3px;}
         .history-hint {margin:8px 3px 0;text-align:right;color:#7f94aa;font-size:9px;letter-spacing:.7px;text-transform:uppercase;}
-        @media(max-width:760px){.flow{grid-template-columns:repeat(2,minmax(0,1fr));}.details{grid-template-columns:repeat(2,minmax(0,1fr));}.headline{align-items:start;flex-direction:column}.mode{text-align:left;}}
+        @media(max-width:760px){.flow{grid-template-columns:repeat(2,minmax(0,1fr));}.details{grid-template-columns:repeat(2,minmax(0,1fr));}.energy-totals .mini-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.headline{align-items:start;flex-direction:column}.mode{text-align:left}.fault-mode small{justify-content:flex-start;}}
         @media(max-width:560px){.mode-select{max-width:145px}}
-        @media(max-width:420px){.wrap{padding:16px}.flow{gap:8px;padding:10px}.node{padding:12px 10px}.details{gap:7px}.detail{padding:11px 10px}.live{font-size:10px}}
+        @media(max-width:420px){.wrap{padding:16px}.flow{gap:8px;padding:10px}.node{padding:12px 10px}.details{gap:7px}.detail{padding:11px 10px}.energy-totals .mini-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.live{font-size:10px}}
       </style>
       <ha-card>
         <div class="wrap">
@@ -107,7 +116,8 @@ class EpeverSolarDashboard extends HTMLElement {
           </header>
           <div class="headline"><div><h2 id="title">Energy Flow</h2><div class="sub">Solar generation · Battery · Grid · Home load</div></div>
             <div class="status-group"><div class="mode source-mode unknown" id="sourceModeCard"><small>Inverter output</small><strong id="outputSource">—</strong></div>
-              <div class="mode"><small>Battery flow</small><strong id="flowMode">Idle</strong></div></div>
+              <div class="mode"><small>Battery flow</small><strong id="flowMode">Idle</strong></div>
+              <div class="mode fault-mode unknown" id="faultModeCard"><small><i class="status-dot" id="faultDot"></i>Fault status</small><strong id="faultStatus">—</strong></div></div>
           </div>
           <section class="flow" aria-label="Live energy readings">
             <article class="node" style="--accent:#f4c66c"><div class="node-head"><span class="icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.6" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v3m0 14v3M4.9 4.9 7 7m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>Solar panels</div>
@@ -119,21 +129,20 @@ class EpeverSolarDashboard extends HTMLElement {
             <article class="node" style="--accent:#8bc9ff"><div class="node-head"><span class="icon"><svg viewBox="0 0 24 24" fill="none"><path d="m3 11 9-7 9 7v9H3v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 20v-6h6v6M12 8v3m-1.5-1.5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>Home</div>
               <div class="value"><span id="loadPower">—</span><span class="unit">W</span></div><div class="caption">Current load</div><div class="node-foot"><span class="ring" id="loadRing" role="img" aria-label="Home ring indicator"></span><span class="mini-value" id="loadVoltage">— V</span></div></article>
           </section>
-          <div class="energy-strip"><span class="energy-title">Daily energy</span><span>Generated <strong id="todayGenerated">— kWh</strong></span><span>Used <strong id="todayUsed">— kWh</strong></span></div>
+          <div class="energy-strip"><span class="energy-title">Daily energy</span><span>Generated <strong id="todayGenerated">— kWh</strong></span><span>Load used <strong id="todayUsed">— kWh</strong></span></div>
           <div class="history-hint">Select any reading to view its history</div>
           <section class="details">
             <article class="detail"><div class="detail-title">☼ &nbsp;Solar panels · PV1 / PV2 / Total</div><div class="mini-grid"><div><span class="mini-label">PV1 voltage</span><span class="mini-value" id="pv1Voltage">— V</span></div><div><span class="mini-label">PV1 current</span><span class="mini-value" id="pv1Current">— A</span></div><div><span class="mini-label">PV1 power</span><span class="mini-value" id="pv1Power">— W</span></div><div><span class="mini-label">PV2 voltage</span><span class="mini-value" id="pv2Voltage">— V</span></div><div><span class="mini-label">PV2 current</span><span class="mini-value" id="pv2Current">— A</span></div><div><span class="mini-label">PV2 power</span><span class="mini-value" id="pv2Power">— W</span></div><div><span class="mini-label">Panel temperature</span><span class="mini-value" id="pvTemp">— °C</span></div><div><span class="mini-label">PV total</span><span class="mini-value" id="pvTotalSmall">— W</span></div></div></article>
             <article class="detail"><div class="detail-title">▰ &nbsp;Battery sensors</div><div class="mini-grid"><div><span class="mini-label">State of charge</span><span class="mini-value" id="batterySocDetail">— %</span></div><div><span class="mini-label">Voltage</span><span class="mini-value" id="batteryVoltageSmall">— V</span></div><div><span class="mini-label">Current</span><span class="mini-value" id="batteryCurrent">— A</span></div><div><span class="mini-label">Power</span><span class="mini-value" id="batteryPowerDetail">— W</span></div><div><span class="mini-label">Charging status</span><span class="mini-value" id="chargingStatus">—</span></div><div><span class="mini-label">Battery flow</span><span class="mini-value" id="batteryFlowDetail">—</span></div></div></article>
-            <article class="detail"><div class="detail-title">⌁ &nbsp;Grid sensors</div><div class="mini-grid"><div><span class="mini-label">Voltage</span><span class="mini-value" id="gridVoltageDetail">— V</span></div><div><span class="mini-label">Current</span><span class="mini-value" id="gridCurrent">— A</span></div><div><span class="mini-label">Frequency</span><span class="mini-value" id="gridFrequency">— Hz</span></div><div><span class="mini-label">Power</span><span class="mini-value" id="gridPowerDetail">— W</span></div><div><span class="mini-label">Grid status</span><span class="mini-value" id="gridStatus">—</span></div><div><span class="mini-label">Output source</span><span class="mini-value" id="operatingMode">—</span></div><div><span class="mini-label">Battery control</span><span class="mini-value" id="controlModeDetail">—</span></div><div><span class="mini-label">Fault</span><span class="mini-value" id="faultDetail">—</span></div></div></article>
+            <article class="detail"><div class="detail-title">⌁ &nbsp;Grid sensors</div><div class="mini-grid"><div><span class="mini-label">Voltage</span><span class="mini-value" id="gridVoltageDetail">— V</span></div><div><span class="mini-label">Current</span><span class="mini-value" id="gridCurrent">— A</span></div><div><span class="mini-label">Frequency</span><span class="mini-value" id="gridFrequency">— Hz</span></div><div><span class="mini-label">Power</span><span class="mini-value" id="gridPowerDetail">— W</span></div><div><span class="mini-label">Grid status</span><span class="mini-value" id="gridStatus">—</span></div><div><span class="mini-label">Output source</span><span class="mini-value" id="operatingMode">—</span></div><div><span class="mini-label">Battery control</span><span class="mini-value" id="controlModeDetail">—</span></div></div></article>
             <article class="detail"><div class="detail-title">⌂ &nbsp;Home load</div><div class="mini-grid"><div><span class="mini-label">Power</span><span class="mini-value" id="loadPowerDetail">— W</span></div><div><span class="mini-label">Voltage</span><span class="mini-value" id="loadVoltageDetail">— V</span></div><div><span class="mini-label">Current</span><span class="mini-value" id="loadCurrent">— A</span></div><div><span class="mini-label">Frequency</span><span class="mini-value" id="loadFrequency">— Hz</span></div></div></article>
-            <details class="detail diagnostics"><summary class="detail-title">Additional diagnostics · register labels unverified</summary><div class="mini-grid"><div><span class="mini-label">Battery temperature · 0x3030</span><span class="mini-value" id="batteryTemp">— °C</span></div><div><span class="mini-label">DC bus voltage · 0x3020</span><span class="mini-value" id="dcBusVoltage">— V</span></div><div><span class="mini-label">Load power register · 0x301B</span><span class="mini-value" id="loadPowerRaw">— W</span></div><div><span class="mini-label">Temperature register 3 · 0x3032</span><span class="mini-value" id="temperature3">— °C</span></div><div><span class="mini-label">Temperature register 4 · 0x3033</span><span class="mini-value" id="temperature4">— °C</span></div></div></details>
-            <article class="detail"><div class="detail-title">▤ &nbsp;Energy totals</div><div class="mini-grid"><div><span class="mini-label">PV1 today</span><span class="mini-value" id="pv1EnergyToday">— kWh</span></div><div><span class="mini-label">PV1 total</span><span class="mini-value" id="pv1EnergyTotal">— kWh</span></div><div><span class="mini-label">PV2 today</span><span class="mini-value" id="pv2EnergyToday">— kWh</span></div><div><span class="mini-label">PV2 total</span><span class="mini-value" id="pv2EnergyTotal">— kWh</span></div><div><span class="mini-label">Grid charge today</span><span class="mini-value" id="utilityChargeToday">— kWh</span></div><div><span class="mini-label">Grid charge total</span><span class="mini-value" id="utilityChargeTotal">— kWh</span></div><div><span class="mini-label">Load use today</span><span class="mini-value" id="loadUsageToday">— kWh</span></div><div><span class="mini-label">Load use total</span><span class="mini-value" id="loadUsageTotal">— kWh</span></div><div><span class="mini-label">Generation today</span><span class="mini-value" id="generationTodayDetail">— kWh</span></div><div><span class="mini-label">Generation total</span><span class="mini-value" id="generationTotalDetail">— kWh</span></div><div><span class="mini-label">Usage today</span><span class="mini-value" id="usageTodayDetail">— kWh</span></div><div><span class="mini-label">Usage total</span><span class="mini-value" id="usageTotalDetail">— kWh</span></div></div></article>
+            <details class="detail diagnostics"><summary class="detail-title">Diagnostics · raw status and unverified readings</summary><div class="mini-grid"><div><span class="mini-label">Raw battery flow · 0x3038</span><span class="mini-value" id="batteryFlowRaw">—</span></div><div><span class="mini-label">Fault details</span><span class="mini-value" id="faultDetails">—</span></div><div><span class="mini-label">Battery temperature · 0x3030</span><span class="mini-value" id="batteryTemp">— °C</span></div><div><span class="mini-label">DC bus voltage · 0x3020</span><span class="mini-value" id="dcBusVoltage">— V</span></div><div><span class="mini-label">Load power register · 0x301B</span><span class="mini-value" id="loadPowerRaw">— W</span></div><div><span class="mini-label">Temperature register 3 · 0x3032</span><span class="mini-value" id="temperature3">— °C</span></div><div><span class="mini-label">Temperature register 4 · 0x3033</span><span class="mini-value" id="temperature4">— °C</span></div></div></details>
+            <article class="detail energy-totals"><div class="detail-title">▤ &nbsp;Energy totals</div><div class="mini-grid"><div><span class="mini-label">PV1 today</span><span class="mini-value" id="pv1EnergyToday">— kWh</span></div><div><span class="mini-label">PV1 total</span><span class="mini-value" id="pv1EnergyTotal">— kWh</span></div><div><span class="mini-label">PV2 today</span><span class="mini-value" id="pv2EnergyToday">— kWh</span></div><div><span class="mini-label">PV2 total</span><span class="mini-value" id="pv2EnergyTotal">— kWh</span></div><div><span class="mini-label">Grid charge today</span><span class="mini-value" id="utilityChargeToday">— kWh</span></div><div><span class="mini-label">Grid charge total</span><span class="mini-value" id="utilityChargeTotal">— kWh</span></div><div><span class="mini-label">Load use today</span><span class="mini-value" id="loadUsageToday">— kWh</span></div><div><span class="mini-label">Load use total</span><span class="mini-value" id="loadUsageTotal">— kWh</span></div><div><span class="mini-label">Generation today</span><span class="mini-value" id="generationTodayDetail">— kWh</span></div><div><span class="mini-label">Generation total</span><span class="mini-value" id="generationTotalDetail">— kWh</span></div><div><span class="mini-label">Usage today · 0x104E</span><span class="mini-value" id="usageTodayDetail">— kWh</span></div><div><span class="mini-label">Usage total · 0x1054</span><span class="mini-value" id="usageTotalDetail">— kWh</span></div></div></article>
           </section>
           <footer class="bottom" aria-label="Inverter mode controls">
             <label class="chip mode-chip"><i class="tiny"></i><span>Charging:</span><select class="mode-select" data-mode="charging_mode" aria-label="Charging mode"><option value="">Waiting…</option></select></label>
             <label class="chip mode-chip"><i class="tiny"></i><span>Discharging:</span><select class="mode-select" data-mode="discharging_mode" aria-label="Discharging mode"><option value="">Waiting…</option></select></label>
             <label class="chip mode-chip"><i class="tiny"></i><span>Battery:</span><select class="mode-select" data-mode="charge_control_mode" aria-label="Battery control mode"><option value="">Waiting…</option></select></label>
-            <span class="chip"><i class="tiny" id="faultDot"></i><span>Fault status:</span><b id="faultStatus">—</b></span>
           </footer>
           <p class="mode-error" id="modeError" aria-live="polite"></p>
         </div>
@@ -150,17 +159,17 @@ class EpeverSolarDashboard extends HTMLElement {
     const targets = {
       pvPower:"pv_power", gridPower:"grid_power", loadPower:"home_power",
       batteryValue:"battery_voltage", batteryVoltage:"battery_voltage", gridVoltage:"grid_voltage", loadVoltage:"home_voltage",
-      todayGenerated:"generation_today", todayUsed:"usage_today", outputSource:"operating_mode",
+      todayGenerated:"generation_today", todayUsed:"load_usage_today", outputSource:"operating_mode",
       socText:"soc", pv1Voltage:"pv1_voltage",
       pv1Current:"pv1_current", pv1Power:"pv1_power", pv2Voltage:"pv2_voltage",
       pv2Current:"pv2_current", pv2Power:"pv2_power", pvTemp:"pv_temperature",
       pvTotalSmall:"pv_power", batterySocDetail:"soc", batteryVoltageSmall:"battery_voltage",
-      batteryCurrent:"battery_current", batteryPowerDetail:"battery_power",
+      batteryCurrent:"battery_current", batteryPowerDetail:"battery_power", batteryFlowRaw:"battery_flow",
       batteryTemp:"battery_temperature", dcBusVoltage:"dc_bus_voltage",
       chargingStatus:"charging_status", batteryFlow:"battery_flow", batteryFlowDetail:"battery_flow",
       flowMode:"battery_flow", gridVoltageDetail:"grid_voltage", gridCurrent:"grid_current",
       gridFrequency:"grid_frequency", gridPowerDetail:"grid_power", gridStatus:"grid_status",
-      operatingMode:"operating_mode", controlModeDetail:"charge_control_mode", faultDetail:"fault",
+      operatingMode:"operating_mode", controlModeDetail:"charge_control_mode", faultDetails:"fault",
       loadPowerDetail:"home_power", loadVoltageDetail:"home_voltage", loadCurrent:"home_current",
       loadFrequency:"home_frequency", loadPowerRaw:"load_power_raw", temperature3:"temperature_3",
       temperature4:"temperature_4", pv1EnergyToday:"pv1_energy_today", pv1EnergyTotal:"pv1_energy_total",
@@ -324,11 +333,37 @@ class EpeverSolarDashboard extends HTMLElement {
     const gridMax = Math.max(1, Number(this._config.grid_max_w) || 10000);
     const pvMax = Math.max(1, Number(this._config.pv_max_w) || 15000);
     const flowText = String(label("battery_flow")).toLowerCase();
-    const nearIdle = batteryPower !== null && batteryCurrent !== null
-      && Math.abs(batteryPower) < 10 && Math.abs(batteryCurrent) < 0.2;
-    const flow = nearIdle ? "Idle"
-      : flowText.includes("discharg") || (batteryPower !== null && batteryPower < -10) ? "Discharging"
-      : flowText.includes("charg") || (batteryPower !== null && batteryPower > 10) ? "Charging" : "Idle";
+    const previousFlow = this._stableBatteryFlow || "Idle";
+    let flowCandidate = "Idle";
+    if (batteryPower !== null) {
+      const magnitude = Math.abs(batteryPower);
+      if (magnitude >= 20) flowCandidate = batteryPower < 0 ? "Discharging" : "Charging";
+      else if (magnitude > 10 && previousFlow !== "Idle") flowCandidate = previousFlow;
+      else if (magnitude <= 10 && batteryCurrent !== null && Math.abs(batteryCurrent) >= 0.5)
+        flowCandidate = batteryCurrent < 0 ? "Discharging" : "Charging";
+    } else if (batteryCurrent !== null) {
+      const magnitude = Math.abs(batteryCurrent);
+      if (magnitude >= 0.5) flowCandidate = batteryCurrent < 0 ? "Discharging" : "Charging";
+      else if (magnitude > 0.25 && previousFlow !== "Idle") flowCandidate = previousFlow;
+    } else if (flowText.includes("discharg")) flowCandidate = "Discharging";
+    else if (flowText.includes("charg")) flowCandidate = "Charging";
+    if (flowCandidate === "Idle") {
+      this._stableBatteryFlow = "Idle";
+      this._pendingBatteryFlow = null;
+      this._pendingBatteryFlowCount = 0;
+    } else if (flowCandidate === previousFlow) {
+      this._pendingBatteryFlow = null;
+      this._pendingBatteryFlowCount = 0;
+    } else {
+      if (this._pendingBatteryFlow === flowCandidate) this._pendingBatteryFlowCount += 1;
+      else { this._pendingBatteryFlow = flowCandidate; this._pendingBatteryFlowCount = 1; }
+      if (this._pendingBatteryFlowCount >= 2) {
+        this._stableBatteryFlow = flowCandidate;
+        this._pendingBatteryFlow = null;
+        this._pendingBatteryFlowCount = 0;
+      }
+    }
+    const flow = this._stableBatteryFlow || "Idle";
     const voltageMode = String(label("charge_control_mode")).toLowerCase().includes("volt");
     const shownBattery = voltageMode ? n("battery_voltage") : soc;
     const shownUnit = voltageMode ? "V" : "%";
@@ -348,6 +383,7 @@ class EpeverSolarDashboard extends HTMLElement {
     this._text("loadPower", this._fmt(home));
     this._text("flowMode", flow);
     this._text("batteryFlow", flow);
+    this._text("batteryFlowRaw", label("battery_flow"));
     this._text("batteryValue", this._fmt(shownBattery, voltageMode ? 1 : 0));
     const batteryValue = this.shadowRoot.getElementById("batteryValue");
     if (batteryValue) batteryValue.dataset.historyEntity = voltageMode ? "battery_voltage" : "soc";
@@ -398,22 +434,26 @@ class EpeverSolarDashboard extends HTMLElement {
     this._text("temperature3", `${this._fmt(n("temperature_3"),1)} °C`);
     this._text("temperature4", `${this._fmt(n("temperature_4"),1)} °C`);
     this._text("totalGenerated", `${this._fmt(n("generation_total"),2)} kWh`);
-    this._text("totalUsed", `${this._fmt(n("usage_total"),2)} kWh`);
+    this._text("totalUsed", `${this._fmt(n("load_usage_total"),2)} kWh`);
     this._text("todayGenerated", `${this._fmt(n("generation_today"),2)} kWh`);
-    this._text("todayUsed", `${this._fmt(n("usage_today"),2)} kWh`);
-    this._text("usedSmall", `${this._fmt(n("usage_today"),2)} kWh`);
+    const loadUsageToday = n("load_usage_today");
+    const loadUsageTotal = n("load_usage_total");
+    const usageToday = n("usage_today");
+    const usageTotal = n("usage_total");
+    this._text("todayUsed", `${this._fmt(loadUsageToday ?? usageToday,2)} kWh`);
+    this._text("usedSmall", `${this._fmt(loadUsageToday ?? usageToday,2)} kWh`);
     this._text("pv1EnergyToday", `${this._fmt(n("pv1_energy_today"),2)} kWh`);
     this._text("pv1EnergyTotal", `${this._fmt(n("pv1_energy_total"),2)} kWh`);
     this._text("pv2EnergyToday", `${this._fmt(n("pv2_energy_today"),2)} kWh`);
     this._text("pv2EnergyTotal", `${this._fmt(n("pv2_energy_total"),2)} kWh`);
     this._text("utilityChargeToday", `${this._fmt(n("utility_charging_today"),2)} kWh`);
     this._text("utilityChargeTotal", `${this._fmt(n("utility_charging_total"),2)} kWh`);
-    this._text("loadUsageToday", `${this._fmt(n("load_usage_today"),2)} kWh`);
-    this._text("loadUsageTotal", `${this._fmt(n("load_usage_total"),2)} kWh`);
+    this._text("loadUsageToday", `${this._fmt(loadUsageToday,2)} kWh`);
+    this._text("loadUsageTotal", `${this._fmt(loadUsageTotal,2)} kWh`);
     this._text("generationTodayDetail", `${this._fmt(n("generation_today"),2)} kWh`);
     this._text("generationTotalDetail", `${this._fmt(n("generation_total"),2)} kWh`);
-    this._text("usageTodayDetail", `${this._fmt(n("usage_today"),2)} kWh`);
-    this._text("usageTotalDetail", `${this._fmt(n("usage_total"),2)} kWh`);
+    this._text("usageTodayDetail", `${this._fmt(usageToday,2)} kWh`);
+    this._text("usageTotalDetail", `${this._fmt(usageTotal,2)} kWh`);
     this._text("chargeMode", label("charging_mode"));
     this._text("dischargeMode", label("discharging_mode"));
     this._text("controlMode", label("charge_control_mode"));
@@ -421,13 +461,22 @@ class EpeverSolarDashboard extends HTMLElement {
     this._updateModeControls();
     const fault = String(label("fault")).toLowerCase();
     const faultEntityId = this._entityId("fault");
-    const activeFaults = faultEntityId
+    const reportedFaults = faultEntityId
       ? this._hass.states[faultEntityId]?.attributes?.active_faults || []
       : [];
-    this._text("faultStatus", fault === "on" || fault === "true" ? "Fault" : fault === "off" || fault === "false" ? "Normal" : label("fault"));
-    this._text("faultDetail", activeFaults.length ? activeFaults.join(", ") : fault === "on" || fault === "true" ? "Fault" : fault === "off" || fault === "false" ? "Normal" : label("fault"));
+    const activeFaults = Array.isArray(reportedFaults) ? reportedFaults : [];
+    const hasFault = fault === "on" || fault === "true" || activeFaults.length > 0;
+    const faultNormal = fault === "off" || fault === "false";
+    const faultDisplay = hasFault ? "Fault" : faultNormal ? "Normal" : "Unavailable";
+    this._text("faultStatus", faultDisplay);
+    this._text("faultDetails", activeFaults.length ? activeFaults.join(", ") : hasFault ? "Active fault reported" : faultNormal ? "No active faults" : label("fault"));
+    const faultModeCard = this.shadowRoot.getElementById("faultModeCard");
+    if (faultModeCard) {
+      faultModeCard.classList.toggle("has-fault", hasFault);
+      faultModeCard.classList.toggle("unknown", !hasFault && !faultNormal);
+    }
     const faultDot = this.shadowRoot.getElementById("faultDot");
-    if (faultDot) faultDot.style.background = fault === "on" || fault === "true" ? "#ff7185" : "#55d9b7";
+    if (faultDot) faultDot.style.background = hasFault ? "#ff7185" : faultNormal ? "#55d9b7" : "#91a0b2";
     const percent = (value, max) => Math.max(0, Math.min(100, (value ?? 0) / max * 100));
     const pvBar = this.shadowRoot.getElementById("pvBar");
     if (pvBar) pvBar.style.width = `${percent(pv, pvMax)}%`;
@@ -463,7 +512,7 @@ class EpeverSolarDashboardEditor extends HTMLElement {
       <label>PV bar maximum (W)<span class="range-entry"><input id="pv" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${Number(this._config.pv_max_w) || 15000}"><span class="range-arrows"><button type="button" data-step="pv-up" aria-label="Increase PV bar maximum">↑</button><button type="button" data-step="pv-down" aria-label="Decrease PV bar maximum">↓</button></span></span><small class="field-error" id="pv-error" aria-live="polite"></small></label>
       <label>Home ring maximum (W)<span class="range-entry"><input id="home" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${Number(this._config.home_max_w) || 15000}"><span class="range-arrows"><button type="button" data-step="home-up" aria-label="Increase Home ring maximum">↑</button><button type="button" data-step="home-down" aria-label="Decrease Home ring maximum">↓</button></span></span><small class="field-error" id="home-error" aria-live="polite"></small></label>
       <label>Grid ring maximum (W)<span class="range-entry"><input id="grid" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${Number(this._config.grid_max_w) || 10000}"><span class="range-arrows"><button type="button" data-step="grid-up" aria-label="Increase Grid ring maximum">↑</button><button type="button" data-step="grid-down" aria-label="Decrease Grid ring maximum">↓</button></span></span><small class="field-error" id="grid-error" aria-live="polite"></small></label>
-      <p class="hint">Type any whole-watt value or use ↑/↓ to change it by 1 W. Valid range: 1–1,000,000 W. These limits stay hidden on the dashboard.</p>
+      <p class="hint">Type any whole-watt value or use ↑/↓ to change it by 1 W. Valid range: 1–1,000,000 W. These values scale the PV bar and Home/Grid rings only; they do not limit inverter output, and stay hidden on the dashboard.</p>
     </div>`;
     for (const [id,key] of [["pv","pv_max_w"],["home","home_max_w"],["grid","grid_max_w"]]) {
       const input = this.querySelector(`#${id}`);
