@@ -1,6 +1,7 @@
 {
   "domain": "epever_solar",
   "name": "Epever Solar",
+  "categories": ["energy"],
   "codeowners": ["@DavitBasiladze"],
   "config_flow": true,
   "dependencies": ["frontend", "http"],
