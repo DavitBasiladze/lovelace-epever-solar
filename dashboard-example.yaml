@@ -49,32 +49,3 @@ views:
             pv_max_w: 15000
             home_max_w: 15000
             grid_max_w: 10000
-      - type: grid
-        cards:
-          - type: heading
-            heading: Operating modes
-            icon: mdi:swap-horizontal
-          - type: tile
-            entity: select.epever_solar_charging_mode
-            name: Charging mode
-            icon: mdi:battery-arrow-up
-            color: amber
-            features:
-              - type: select-options
-            features_position: bottom
-          - type: tile
-            entity: select.epever_solar_discharging_mode
-            name: Discharging mode
-            icon: mdi:battery-arrow-down
-            color: light-blue
-            features:
-              - type: select-options
-            features_position: bottom
-          - type: tile
-            entity: select.epever_solar_charge_control_mode
-            name: Battery control
-            icon: mdi:battery-cog
-            color: teal
-            features:
-              - type: select-options
-            features_position: bottom
