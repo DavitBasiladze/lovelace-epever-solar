@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1040" viewBox="0 0 1440 1040" role="img" aria-labelledby="title desc">
+  <title id="title">Epever Solar Dashboard design preview</title>
+  <desc id="desc">Dark premium style Home Assistant solar dashboard with solar, battery, grid and home usage cards.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#07111b"/><stop offset="1" stop-color="#111b2a"/></linearGradient>
+    <linearGradient id="card" x2="0.9" y2="1"><stop stop-color="#1b2a3c"/><stop offset="1" stop-color="#131e2d"/></linearGradient>
+    <linearGradient id="brand" x2="1" y2="1"><stop stop-color="#b5f4de"/><stop offset="1" stop-color="#52cfbd"/></linearGradient>
+    <linearGradient id="sunbar"><stop stop-color="#f4be58"/><stop offset="1" stop-color="#ffe19a"/></linearGradient>
+    <linearGradient id="batfill"><stop stop-color="#31ba9e"/><stop offset="1" stop-color="#90f0c5"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#276487" stop-opacity=".35"/><stop offset="1" stop-color="#101a2a" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#020711" flood-opacity=".45"/></filter>
+    <style>
+      .sans{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      .muted{fill:#91a5bb}.bright{fill:#f3f7ff}.soft{fill:#d7e2ee}
+      .eyebrow{font-size:12px;font-weight:800;letter-spacing:2.3px;fill:#8ea6bc}
+      .label{font-size:13px;font-weight:800;letter-spacing:1.4px;fill:#9cb0c5}
+      .value{font-size:33px;font-weight:760;letter-spacing:-1.1px;fill:#f3f7ff}
+      .small{font-size:13px;font-weight:650;fill:#91a5bb}
+      .mini{font-size:11px;font-weight:650;fill:#8499ae}
+      .miniValue{font-size:15px;font-weight:700;fill:#e6f0fb}
+    </style>
+  </defs>
+  <rect width="1440" height="1040" rx="42" fill="url(#bg)"/>
+  <ellipse cx="360" cy="170" rx="430" ry="280" fill="url(#glow)"/>
+  <rect x="48" y="44" width="1344" height="952" rx="34" fill="#101a2a" stroke="#35485f" stroke-opacity=".6" filter="url(#shadow)"/>
+  <rect x="49" y="45" width="1342" height="210" rx="33" fill="url(#glow)" opacity=".75"/>
+
+  <!-- brand header -->
+  <rect x="82" y="78" width="54" height="54" rx="17" fill="url(#brand)"/>
+  <g transform="translate(94 90)" fill="none" stroke="#101a2a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 27 7 5h18l5 22H2Z"/><path d="M7 13h18M5 20h22M12 5 10 27M21 5l2 22"/>
+    <path d="M16 0v3M0 3l2 2M32 3l-2 2"/>
+  </g>
+  <text x="154" y="96" class="sans eyebrow">ENERGY MANAGEMENT</text>
+  <text x="154" y="122" class="sans bright" font-size="17" font-weight="850" letter-spacing="1.5">EPEVER · SOLAR SYSTEM</text>
+  <rect x="1194" y="82" width="159" height="38" rx="19" fill="#ffffff08" stroke="#a7bedd" stroke-opacity=".18"/>
+  <circle cx="1214" cy="101" r="4.5" fill="#54e0ae"/>
+  <circle cx="1214" cy="101" r="9" fill="#54e0ae" opacity=".13"/>
+  <text x="1230" y="105" class="sans" fill="#b8c8d9" font-size="11" font-weight="750" letter-spacing=".8">LIVE MONITORING</text>
+
+  <!-- title -->
+  <text x="82" y="190" class="sans bright" font-size="39" font-weight="760" letter-spacing="-1.6">Energy Flow</text>
+  <text x="84" y="220" class="sans muted" font-size="14">Solar generation · Battery · Grid · Home load</text>
+  <rect x="1174" y="166" width="179" height="64" rx="16" fill="#36c9b313" stroke="#52d9bb42"/>
+  <text x="1191" y="188" class="sans eyebrow" font-size="9" letter-spacing="1.2">Battery flow</text>
+  <text x="1191" y="211" class="sans" fill="#a5f0db" font-size="15" font-weight="750">Charging</text>
+
+  <!-- main reading cards -->
+  <rect x="78" y="276" width="311" height="250" rx="22" fill="url(#card)" stroke="#b0c7e2" stroke-opacity=".14"/>
+  <rect x="402" y="276" width="311" height="250" rx="22" fill="url(#card)" stroke="#b0c7e2" stroke-opacity=".14"/>
+  <rect x="726" y="276" width="311" height="250" rx="22" fill="url(#card)" stroke="#b0c7e2" stroke-opacity=".14"/>
+  <rect x="1050" y="276" width="311" height="250" rx="22" fill="url(#card)" stroke="#b0c7e2" stroke-opacity=".14"/>
+  <!-- solar -->
+  <circle cx="110" cy="314" r="14" fill="#f4c66c" fill-opacity=".14"/><circle cx="110" cy="314" r="5" fill="none" stroke="#f4c66c" stroke-width="1.7"/>
+  <path d="M110 294v5m0 30v5m-20-20h5m30 0h5m-34-14 4 4m20 20 4 4m-28 0 4-4m20-20 4-4" stroke="#f4c66c" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="134" y="318" class="sans label">Solar panels</text>
+  <text x="105" y="378" class="sans value">1,250<tspan class="sans small" dx="6">W</tspan></text>
+  <text x="105" y="404" class="sans small">Current PV output</text>
+  <rect x="105" y="438" width="257" height="6" rx="3" fill="#ffffff12"/><rect x="105" y="438" width="64" height="6" rx="3" fill="url(#sunbar)"/>
+  <text x="105" y="482" class="sans mini">PV output</text><text x="362" y="482" class="sans mini" text-anchor="end">1,250 / 5 000 W</text>
+  <text x="105" y="505" class="sans mini">Solar → Home / Battery</text>
+  <!-- battery -->
+  <circle cx="434" cy="314" r="14" fill="#56d8b4" fill-opacity=".14"/><rect x="426" y="308" width="16" height="12" rx="2.5" fill="none" stroke="#56d8b4" stroke-width="1.6"/><path d="M443 311v6m-13-7v9m6-9v9" stroke="#56d8b4" stroke-width="1.2"/>
+  <text x="458" y="318" class="sans label">Battery</text>
+  <text x="429" y="378" class="sans value">72<tspan class="sans small" dx="5">%</tspan></text>
+  <text x="429" y="404" class="sans small">State of charge</text>
+  <rect x="429" y="431" width="44" height="24" rx="6" fill="none" stroke="#55d9b7" stroke-width="1.5"/><rect x="474" y="438" width="4" height="10" rx="2" fill="#55d9b7"/><rect x="432" y="434" width="28" height="18" rx="3" fill="url(#batfill)"/>
+  <text x="490" y="449" class="sans" fill="#b4f2d9" font-size="14" font-weight="800">72%</text>
+  <text x="429" y="491" class="sans mini">Voltage</text><text x="685" y="491" class="sans miniValue" text-anchor="end">55.5 V</text>
+  <text x="429" y="512" class="sans" fill="#8af0c9" font-size="11" font-weight="750">Charging · + 1,180 W</text>
+  <!-- grid -->
+  <circle cx="758" cy="314" r="14" fill="#71c9ff" fill-opacity=".14"/><path d="M753 306v16m10-16v16m-7-13h4m-4 9h4" stroke="#71c9ff" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="782" y="318" class="sans label">Grid</text>
+  <text x="753" y="378" class="sans value">420<tspan class="sans small" dx="6">W</tspan></text>
+  <text x="753" y="404" class="sans small">Grid import</text>
+  <circle cx="779" cy="463" r="21" fill="none" stroke="#ffffff15" stroke-width="6"/><circle cx="779" cy="463" r="21" fill="none" stroke="#71c9ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="132" stroke-dashoffset="126" transform="rotate(-90 779 463)"/>
+  <text x="814" y="459" class="sans mini">Ring scale</text><text x="1018" y="482" class="sans miniValue" text-anchor="end">Grid ring</text>
+  <text x="753" y="512" class="sans mini">Grid voltage</text><text x="1018" y="512" class="sans miniValue" text-anchor="end">232.4 V</text>
+  <!-- home -->
+  <circle cx="1082" cy="314" r="14" fill="#8bc9ff" fill-opacity=".14"/><path d="m1074 315 8-7 8 7v8h-16v-8Zm6 8v-5h4v5" fill="none" stroke="#8bc9ff" stroke-width="1.5" stroke-linejoin="round"/>
+  <text x="1106" y="318" class="sans label">Home</text>
+  <text x="1077" y="378" class="sans value">1,860<tspan class="sans small" dx="6">W</tspan></text>
+  <text x="1077" y="404" class="sans small">Current load</text>
+  <circle cx="1103" cy="463" r="21" fill="none" stroke="#ffffff15" stroke-width="6"/><circle cx="1103" cy="463" r="21" fill="none" stroke="#8bc9ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="132" stroke-dashoffset="87" transform="rotate(-90 1103 463)"/>
+  <text x="1138" y="459" class="sans mini">Ring scale</text><text x="1342" y="482" class="sans miniValue" text-anchor="end">Home ring</text>
+  <text x="1077" y="512" class="sans mini">Load voltage</text><text x="1342" y="512" class="sans miniValue" text-anchor="end">232.5 V</text>
+
+  <!-- daily energy strip -->
+  <rect x="79" y="551" width="1282" height="61" rx="17" fill="#ffffff05" stroke="#a7bedd" stroke-opacity=".12"/>
+  <text x="104" y="587" class="sans label" font-size="11">Daily energy</text>
+  <circle cx="404" cy="581" r="4" fill="#f4c66c"/><text x="419" y="585" class="sans small">Generated</text><text x="544" y="586" class="sans miniValue">12.4 kWh</text>
+  <circle cx="777" cy="581" r="4" fill="#8bc9ff"/><text x="792" y="585" class="sans small">Used</text><text x="911" y="586" class="sans miniValue">9.0 kWh</text>
+  <text x="1335" y="585" class="sans mini" text-anchor="end">Daily totals</text>
+
+  <!-- four detailed modules -->
+  <text x="82" y="667" class="sans eyebrow">System details</text>
+  <rect x="79" y="689" width="306" height="169" rx="18" fill="#ffffff05" stroke="#a7bedd" stroke-opacity=".13"/>
+  <rect x="403" y="689" width="306" height="169" rx="18" fill="#ffffff05" stroke="#a7bedd" stroke-opacity=".13"/>
+  <rect x="727" y="689" width="306" height="169" rx="18" fill="#ffffff05" stroke="#a7bedd" stroke-opacity=".13"/>
+  <rect x="1051" y="689" width="310" height="169" rx="18" fill="#ffffff05" stroke="#a7bedd" stroke-opacity=".13"/>
+  <text x="102" y="724" class="sans label">☼  Solar panels</text><text x="102" y="763" class="sans mini">Voltage</text><text x="220" y="763" class="sans miniValue">180.2 V</text><text x="102" y="802" class="sans mini">Current</text><text x="220" y="802" class="sans miniValue">6.9 A</text><text x="102" y="837" class="sans mini">PV2 power</text><text x="220" y="837" class="sans miniValue">0 W</text>
+  <text x="426" y="724" class="sans label">▰  Battery</text><text x="426" y="763" class="sans mini">Current</text><text x="544" y="763" class="sans miniValue">+ 19.8 A</text><text x="426" y="802" class="sans mini">Charging</text><text x="544" y="802" class="sans miniValue">Boost</text><text x="426" y="837" class="sans mini">Temperature</text><text x="544" y="837" class="sans miniValue">25 °C</text>
+  <text x="750" y="724" class="sans label">⌁  Grid</text><text x="750" y="763" class="sans mini">Current</text><text x="868" y="763" class="sans miniValue">8.8 A</text><text x="750" y="802" class="sans mini">Frequency</text><text x="868" y="802" class="sans miniValue">49.9 Hz</text><text x="750" y="837" class="sans mini">Status</text><text x="868" y="837" class="sans miniValue">Normal</text>
+  <text x="1074" y="724" class="sans label">⌂  Home load</text><text x="1074" y="763" class="sans mini">Current</text><text x="1192" y="763" class="sans miniValue">3.3 A</text><text x="1074" y="802" class="sans mini">Frequency</text><text x="1192" y="802" class="sans miniValue">49.9 Hz</text><text x="1074" y="837" class="sans mini">Energy today</text><text x="1192" y="837" class="sans miniValue">9.0 kWh</text>
+  <!-- control chips -->
+  <rect x="80" y="886" width="288" height="43" rx="21" fill="#ffffff05" stroke="#a7bedd" stroke-opacity=".14"/><circle cx="101" cy="907" r="4" fill="#55d9b7"/><text x="114" y="912" class="sans mini">Charging:</text><text x="193" y="912" class="sans soft" font-size="12" font-weight="750">Utility and Solar</text>
+  <rect x="383" y="886" width="294" height="43" rx="21" fill="#ffffff05" stroke="#a7bedd" stroke-opacity=".14"/><circle cx="404" cy="907" r="4" fill="#55d9b7"/><text x="417" y="912" class="sans mini">Discharge:</text><text x="499" y="912" class="sans soft" font-size="12" font-weight="750">PV-Bypass-Battery</text>
+  <rect x="692" y="886" width="218" height="43" rx="21" fill="#ffffff05" stroke="#a7bedd" stroke-opacity=".14"/><circle cx="713" cy="907" r="4" fill="#55d9b7"/><text x="726" y="912" class="sans mini">Control:</text><text x="786" y="912" class="sans soft" font-size="12" font-weight="750">Voltage</text>
+  <rect x="925" y="886" width="198" height="43" rx="21" fill="#ffffff05" stroke="#a7bedd" stroke-opacity=".14"/><circle cx="946" cy="907" r="4" fill="#55d9b7"/><text x="959" y="912" class="sans mini">Inverter:</text><text x="1040" y="912" class="sans soft" font-size="12" font-weight="750">Normal</text>
+  <text x="1345" y="967" class="sans" fill="#61758b" font-size="10" text-anchor="end">Design preview · Sample values</text>
+</svg>
