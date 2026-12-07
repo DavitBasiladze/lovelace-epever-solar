@@ -39,7 +39,7 @@ The setup form asks for:
 | Field | Example | Purpose |
 | --- | --- | --- |
 | Device name | `Epever Solar` | Home Assistant device and default dashboard entity prefix |
-| IP address or hostname | `192.168.10.19` | Address of the Epever Wi-Fi adapter |
+| IP address or hostname | `your-inverter.local` | Address of the Epever Wi-Fi adapter |
 | TCP port | `9999` | Adapter's TCP Server port |
 | Modbus unit ID | `1` | Device address on the Modbus link |
 
