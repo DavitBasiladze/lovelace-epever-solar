@@ -4,7 +4,7 @@
 
 Register behavior was identified with Solar Guardian and read-only data from the target inverter; Epever Wi-Fi adapter behavior was also cross-checked against the open-source [ha-epever project](https://github.com/zuzkins/ha-epever).
 
-One Marketplace repository installs both the Epever Solar integration and its bundled dashboard card. During device setup, Home Assistant asks for the inverter name, IP address, TCP port, and Modbus unit ID, then checks the connection before adding the device.
+One Marketplace repository installs the Epever Solar integration and its dashboard card together. During device setup, Home Assistant asks once for the inverter name, IP address, TCP port, and Modbus unit ID, then checks the connection before adding the device. Epever Solar automatically creates its dashboard, connects every sensor to the card, and adds working Charging Mode, Discharging Mode, and Battery Control (SOC/Voltage) controls. No YAML, entity IDs, or separate card download are needed.
 
 ![Epever Solar dashboard preview](preview.svg)
 
@@ -16,9 +16,9 @@ One Marketplace repository installs both the Epever Solar integration and its bu
 - Inverter operating and grid status, plus reported fault details
 - Daily and lifetime energy totals when the inverter exposes those counters
 - Home Assistant selectors for Charging Mode, Discharging Mode, and Battery Control Mode (Voltage/SOC)
-- A bundled energy-flow dashboard card, registered automatically when the integration is set up
+- A bundled energy-flow dashboard, created automatically when the integration is set up
 
-The card shows solar, battery, grid, and home flow in one responsive view. Its PV, home, and grid display ranges are editable in the card settings and stay hidden on the dashboard. With the default device name **Epever Solar**, the card finds the integration's entities automatically.
+The dashboard shows solar, battery, grid, and home flow in one responsive view, plus detailed readings and energy totals. Its PV, home, and grid display ranges are editable in the card settings and stay hidden on the dashboard. Entity IDs are linked to the configured inverter automatically, including when the device has a custom name or entity IDs have been renamed. The dashboard is added to the sidebar; your existing dashboards and default home page are left as they are.
 
 ## Compatibility
 
@@ -31,8 +31,8 @@ The adapter must be reachable from Home Assistant on the local network. The defa
 1. Open **Settings → Marketplace → Add from link**.
 2. Enter this repository's GitHub URL and select **Add**.
 3. If asked for a content type, choose **Integration**.
-4. Open **Epever Solar** and select **Install**. If Home Assistant asks for a restart, restart first; otherwise it opens the integration setup directly.
-5. If the setup form did not open, go to **Settings → Devices & services → Add integration**, then search for **Epever Solar**.
+4. Open **Epever Solar** and select **Install**. Restart Home Assistant if it asks you to.
+5. Go to **Settings → Devices & services → Add integration**, then search for **Epever Solar**.
 
 The setup form asks for:
 
@@ -43,17 +43,15 @@ The setup form asks for:
 | TCP port | `9999` | Adapter's TCP Server port |
 | Modbus unit ID | `1` | Device address on the Modbus link |
 
-The integration attempts a live read before saving the device. If it cannot connect, check the IP, TCP Server mode, port, unit ID, and network access from Home Assistant. This setup form is where each person enters the details for their own inverter.
+The integration attempts a live read before saving the device. If it cannot connect, check the IP, TCP Server mode, port, unit ID, and network access from Home Assistant. Each inverter needs its own network details. After the device is added, the **Epever Solar** dashboard appears in the sidebar with the live sensors and the three controls. Changing a control writes the selected mode to the inverter and refreshes its displayed value. The card editor lets you set the PV, home, and grid ranges; those limits stay hidden on the dashboard.
 
-Adding the integration does not create a dashboard automatically. It registers the bundled **Epever Solar Dashboard** card so you can add it to a dashboard. To use the complete view, create a dashboard and import the provided [`dashboard-example.yaml`](dashboard-example.yaml): open the new dashboard's menu, choose **Edit dashboard → Raw configuration editor**, then paste the file contents and save. With the default device name **Epever Solar**, its entity IDs are prefilled. If a different device name created different entity IDs, replace those IDs in the YAML with the ones shown under **Settings → Devices & services → Entities**.
-
-The card includes selectors for Charging Mode, Discharging Mode, and Battery Control (SOC/Voltage). Selecting an option writes it to the inverter and refreshes the displayed value. Its editor lets you set PV, home, and grid ring ranges; the maximum values stay out of the live dashboard.
+[`dashboard-example.yaml`](dashboard-example.yaml) is an optional manual example for people who want to place the card inside an existing dashboard. It is not part of the normal installation.
 
 ## HACS on Home Assistant 2026.10 and earlier
 
 1. Open **HACS → ⋮ → Custom repositories**.
 2. Add the GitHub repository URL and select **Integration**.
-3. Download **Epever Solar**, restart Home Assistant, then add it from **Settings → Devices & services → Add integration**.
+3. Download **Epever Solar**, restart Home Assistant, then add it from **Settings → Devices & services → Add integration**. Enter the inverter's network details once; the dashboard is created automatically.
 
 The bundled card is served from the integration; install only this repository. Do not add a second copy as a separate dashboard repository.
 
