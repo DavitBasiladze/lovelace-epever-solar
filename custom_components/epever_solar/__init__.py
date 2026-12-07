@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from pathlib import Path
@@ -59,8 +60,28 @@ def _dashboard_has_entry_card(
     return False
 
 
-def _dashboard_config(entry: ConfigEntry) -> dict[str, Any]:
-    """Build the complete view; card entities resolve from this config entry."""
+def _entry_entity_ids(entry: ConfigEntry, registry: er.EntityRegistry) -> dict[str, str]:
+    """Return stable card keys mapped to this entry's registered entity IDs."""
+    prefix = f"{entry.unique_id}_"
+    entities = {
+        item.unique_id[len(prefix):]: item.entity_id
+        for item in registry.entities.values()
+        if item.config_entry_id == entry.entry_id and item.unique_id.startswith(prefix)
+    }
+    for alias, key in {
+        "home_power": "load_power",
+        "home_voltage": "load_voltage",
+        "home_current": "load_current",
+        "home_frequency": "load_frequency",
+        "soc": "battery_state_of_charge",
+    }.items():
+        if key in entities:
+            entities[alias] = entities[key]
+    return entities
+
+
+def _dashboard_config(entry: ConfigEntry, entities: dict[str, str]) -> dict[str, Any]:
+    """Build the complete view with explicit entity IDs for the card."""
     return {
         "views": [
             {
@@ -79,6 +100,7 @@ def _dashboard_config(entry: ConfigEntry) -> dict[str, Any]:
                                 "title": "Energy Flow",
                                 "integration_entry_id": entry.entry_id,
                                 "integration_unique_id": entry.unique_id,
+                                "entities": entities,
                                 "pv_max_w": 15000,
                                 "home_max_w": 15000,
                                 "grid_max_w": 10000,
@@ -100,11 +122,38 @@ async def _async_create_dashboard(hass: HomeAssistant, entry: ConfigEntry) -> No
         return
 
     registry = er.async_get(hass)
+    required_controls = {"charging_mode", "discharging_mode", "charge_control_mode"}
+    entities = _entry_entity_ids(entry, registry)
+    for _ in range(20):
+        if required_controls.issubset(entities):
+            break
+        await asyncio.sleep(0.25)
+        entities = _entry_entity_ids(entry, registry)
+    if not required_controls.issubset(entities):
+        _LOGGER.warning("Epever entities were not ready; dashboard creation will be retried after restart")
+        return
+
     for path, lovelace_config in lovelace_data.dashboards.items():
         try:
             existing_config = await lovelace_config.async_load(False)
         except Exception:
             continue
+        entry_cards = [
+            card for card in _find_dashboard_cards(existing_config)
+            if card.get("integration_entry_id") == entry.entry_id
+        ]
+        if entry_cards:
+            changed = False
+            for card in entry_cards:
+                configured = card.get("entities") or {}
+                resolved = {**entities, **configured}
+                if configured != resolved:
+                    card["entities"] = resolved
+                    changed = True
+            if changed:
+                await lovelace_config.async_save(existing_config)
+                _LOGGER.info("Updated entity links in the Epever dashboard at /%s", path)
+            return
         if _dashboard_has_entry_card(existing_config, entry, registry):
             return
 
@@ -148,8 +197,16 @@ async def _async_create_dashboard(hass: HomeAssistant, entry: ConfigEntry) -> No
         sidebar_icon="mdi:solar-power-variant",
         config={"mode": "storage"},
     )
-    await store.async_save(_dashboard_config(entry))
+    await store.async_save(_dashboard_config(entry, entities))
     _LOGGER.info("Created Epever dashboard at /%s for %s", path, name)
+
+
+async def _async_setup_dashboard(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Create or repair the dashboard without delaying integration setup."""
+    try:
+        await _async_create_dashboard(hass, entry)
+    except Exception:
+        _LOGGER.exception("Could not automatically create the Epever dashboard")
 
 
 async def _async_register_card(hass: HomeAssistant) -> None:
@@ -171,10 +228,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    try:
-        await _async_create_dashboard(hass, entry)
-    except Exception:
-        _LOGGER.exception("Could not automatically create the Epever dashboard")
+    hass.async_create_task(_async_setup_dashboard(hass, entry))
     return True
 
 
