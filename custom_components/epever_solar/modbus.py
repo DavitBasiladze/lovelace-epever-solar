@@ -7,7 +7,16 @@ from typing import Any
 from pymodbus import FramerType
 from pymodbus.client import ModbusTcpClient
 
-from .const import ENERGY_BLOCKS, INIT_SEQUENCE, LIVE_COUNT, LIVE_START, MODE_COUNT, MODE_START
+from .const import (
+    ENERGY_BLOCKS,
+    INIT_SEQUENCE,
+    LIVE_COUNT,
+    LIVE_START,
+    MODE_COUNT,
+    MODE_FIELDS,
+    MODE_OPTIONS,
+    MODE_START,
+)
 
 
 def _read(client: ModbusTcpClient, address: int, count: int, unit_id: int) -> list[int]:
