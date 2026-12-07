@@ -1,0 +1,13 @@
+{
+  "domain": "epever_solar",
+  "name": "Epever Solar",
+  "categories": ["energy"],
+  "codeowners": ["@DavitBasiladze"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "lovelace"],
+  "documentation": "https://github.com/DavitBasiladze/lovelace-epever-solar",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/DavitBasiladze/lovelace-epever-solar/issues",
+  "requirements": ["pymodbus>=3.11.2,<3.14"],
+  "version": "1.0.9"
+}
