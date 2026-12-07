@@ -10,7 +10,7 @@
     "step": {
       "user": {
         "title": "Connect your Epever inverter",
-        "description": "Enter the inverter's network details. The Wi-Fi adapter must be in TCP Server mode. The bundled dashboard card is registered automatically after setup.",
+        "description": "Enter the inverter's network details. The Wi-Fi adapter must be in TCP Server mode. After setup, Epever Solar creates a dashboard with live sensors and charging, discharging, and battery SOC/Voltage controls. No YAML or entity IDs are needed.",
         "data": {
           "name": "Device name",
           "host": "IP address or hostname",

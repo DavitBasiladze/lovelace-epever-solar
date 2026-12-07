@@ -2,20 +2,154 @@
 
 from __future__ import annotations
 
+import logging
+import re
 from pathlib import Path
+from typing import Any
 
+from homeassistant.components import frontend
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.const import Platform
+from homeassistant.components.lovelace import dashboard
+from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-from .const import DOMAIN
+from .const import CONF_NAME, DOMAIN
 from .coordinator import EpeverSolarCoordinator
 
+_LOGGER = logging.getLogger(__name__)
 CARD_URL = "/epever_solar/epever-solar.js"
 CARD_REGISTERED = f"{DOMAIN}_card_registered"
 PLATFORMS = [Platform.SENSOR, Platform.SELECT, Platform.BINARY_SENSOR]
+
+_CARD_TYPE = "custom:epever-solar-dashboard"
+
+
+def _find_dashboard_cards(value: Any):
+    """Yield Epever cards from a stored Lovelace configuration."""
+    if isinstance(value, dict):
+        if value.get("type") == _CARD_TYPE:
+            yield value
+        for child in value.values():
+            yield from _find_dashboard_cards(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _find_dashboard_cards(child)
+
+
+def _dashboard_has_entry_card(
+    config: dict[str, Any], entry: ConfigEntry, registry: er.EntityRegistry
+) -> bool:
+    """Return whether a dashboard already contains this inverter's card."""
+    entry_entities = {
+        item.entity_id
+        for item in registry.entities.values()
+        if item.config_entry_id == entry.entry_id
+    }
+    for card in _find_dashboard_cards(config):
+        if card.get("integration_entry_id") == entry.entry_id:
+            return True
+        configured = card.get("entities") or {}
+        required = ("charging_mode", "discharging_mode", "charge_control_mode")
+        if all(configured.get(field) in entry_entities for field in required):
+            return True
+    return False
+
+
+def _dashboard_config(entry: ConfigEntry) -> dict[str, Any]:
+    """Build the complete view; card entities resolve from this config entry."""
+    return {
+        "views": [
+            {
+                "title": "Energy",
+                "path": "energy",
+                "icon": "mdi:solar-power-variant",
+                "type": "sections",
+                "max_columns": 3,
+                "sections": [
+                    {
+                        "type": "grid",
+                        "column_span": 3,
+                        "cards": [
+                            {
+                                "type": _CARD_TYPE,
+                                "title": "Energy Flow",
+                                "integration_entry_id": entry.entry_id,
+                                "integration_unique_id": entry.unique_id,
+                                "pv_max_w": 15000,
+                                "home_max_w": 15000,
+                                "grid_max_w": 10000,
+                                "grid_options": {"columns": "full"},
+                            }
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
+
+
+async def _async_create_dashboard(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Create one editable, sidebar Lovelace dashboard for this inverter."""
+    lovelace_data = hass.data.get(LOVELACE_DATA)
+    if lovelace_data is None:
+        _LOGGER.warning("Lovelace is not ready; could not create the Epever dashboard")
+        return
+
+    registry = er.async_get(hass)
+    for path, lovelace_config in lovelace_data.dashboards.items():
+        try:
+            existing_config = await lovelace_config.async_load(False)
+        except Exception:
+            continue
+        if _dashboard_has_entry_card(existing_config, entry, registry):
+            return
+
+    name = entry.data[CONF_NAME]
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "inverter"
+    base_path = "epever-solar" if slug == "epever-solar" else f"epever-solar-{slug}"
+
+    collection = dashboard.DashboardsCollection(hass)
+    await collection.async_load()
+    existing_paths = {
+        item.get("url_path") for item in collection.async_items()
+    } | {path for path in lovelace_data.dashboards if path}
+    path = base_path
+    if path in existing_paths:
+        path = f"{base_path}-{entry.entry_id[:6]}"
+    suffix = 2
+    while path in existing_paths or frontend.async_panel_exists(hass, path):
+        path = f"{base_path}-{entry.entry_id[:6]}-{suffix}"
+        suffix += 1
+
+    title = "Epever Solar" if slug == "epever-solar" else f"Epever Solar · {name}"
+    dashboard_item = await collection.async_create_item(
+        {
+            "allow_single_word": True,
+            "icon": "mdi:solar-power-variant",
+            "require_admin": False,
+            "show_in_sidebar": True,
+            "title": title,
+            "url_path": path,
+        }
+    )
+    store = dashboard.LovelaceStorage(hass, dashboard_item)
+    lovelace_data.dashboards[path] = store
+    frontend.async_register_built_in_panel(
+        hass,
+        "lovelace",
+        frontend_url_path=path,
+        require_admin=False,
+        show_in_sidebar=True,
+        sidebar_title=title,
+        sidebar_icon="mdi:solar-power-variant",
+        config={"mode": "storage"},
+    )
+    await store.async_save(_dashboard_config(entry))
+    _LOGGER.info("Created Epever dashboard at /%s for %s", path, name)
 
 
 async def _async_register_card(hass: HomeAssistant) -> None:
@@ -37,6 +171,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    try:
+        await _async_create_dashboard(hass, entry)
+    except Exception:
+        _LOGGER.exception("Could not automatically create the Epever dashboard")
     return True
 
 
