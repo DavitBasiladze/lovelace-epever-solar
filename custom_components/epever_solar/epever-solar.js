@@ -1,9 +1,21 @@
 /* Epever Solar dashboard card — a single-file, configurable Lovelace card. */
+const EPEVER_ENTITY_KEYS = new Set([
+  "grid_voltage", "grid_current", "grid_frequency", "grid_power",
+  "load_voltage", "load_current", "load_frequency", "load_power",
+  "battery_voltage", "battery_current", "battery_state_of_charge", "battery_power",
+  "pv1_voltage", "pv2_voltage", "pv1_current", "pv2_current", "pv1_power", "pv2_power",
+  "pv_temperature", "charging_status", "battery_flow", "operating_mode", "grid_status",
+  "load_power_raw", "dc_bus_voltage", "battery_temperature", "temperature_3", "temperature_4",
+  "pv_power", "pv1_energy_today", "pv1_energy_total", "pv2_energy_today", "pv2_energy_total",
+  "utility_charging_today", "utility_charging_total", "load_usage_today", "load_usage_total",
+  "generation_today", "generation_total", "usage_today", "usage_total",
+  "charging_mode", "discharging_mode", "charge_control_mode", "fault",
+]);
+
 class EpeverSolarDashboard extends HTMLElement {
   setConfig(config) {
     this._config = { ...config, entities: config.entities || {} };
     this._resolvedEntities = new Map();
-    this._entityRegistryRef = null;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._render();
     this._refreshEntityRegistry();
@@ -18,35 +30,14 @@ class EpeverSolarDashboard extends HTMLElement {
 
   static getConfigElement() { return document.createElement("epever-solar-dashboard-editor"); }
   static getStubConfig(hass) {
-    const entityKeys = [
-      "grid_voltage", "grid_current", "grid_frequency", "grid_power",
-      "load_voltage", "load_current", "load_frequency", "load_power",
-      "battery_voltage", "battery_current", "battery_state_of_charge", "battery_power",
-      "pv1_voltage", "pv2_voltage", "pv1_current", "pv2_current", "pv1_power", "pv2_power",
-      "pv_temperature", "charging_status", "battery_flow", "operating_mode", "grid_status",
-      "load_power_raw", "dc_bus_voltage", "battery_temperature", "temperature_3", "temperature_4",
-      "pv_power", "pv1_energy_today", "pv1_energy_total", "pv2_energy_today", "pv2_energy_total",
-      "utility_charging_today", "utility_charging_total", "load_usage_today", "load_usage_total",
-      "generation_today", "generation_total", "usage_today", "usage_total",
-      "charging_mode", "discharging_mode", "charge_control_mode", "fault",
-    ];
     const entities = hass?.entities || {};
     const devices = new Map();
     for (const [registryId, entity] of Object.entries(entities)) {
-      if (entity.platform !== "epever_solar" || !entity.unique_id) continue;
-      const key = entityKeys.find(candidate => entity.unique_id.endsWith(`_${candidate}`));
-      if (!key) continue;
-      const integrationUniqueId = entity.unique_id.slice(0, -(key.length + 1));
-      const deviceId = entity.config_entry_id || integrationUniqueId;
-      if (!devices.has(deviceId)) {
-        devices.set(deviceId, {
-          integrationEntryId: entity.config_entry_id,
-          integrationUniqueId,
-          entities: {},
-        });
-      }
-      const device = devices.get(deviceId);
-      device.entities[key] = entity.entity_id || registryId;
+      const key = entity.translation_key;
+      const deviceId = entity.device_id;
+      if (entity.platform !== "epever_solar" || !deviceId || !EPEVER_ENTITY_KEYS.has(key)) continue;
+      if (!devices.has(deviceId)) devices.set(deviceId, { deviceId, entities: {} });
+      devices.get(deviceId).entities[key] = entity.entity_id || registryId;
     }
     const device = devices.values().next().value;
     if (device) {
@@ -67,8 +58,7 @@ class EpeverSolarDashboard extends HTMLElement {
       home_max_w:15000,
       grid_max_w:10000,
       entities: device?.entities || {},
-      ...(device?.integrationEntryId ? { integration_entry_id: device.integrationEntryId } : {}),
-      ...(device?.integrationUniqueId ? { integration_unique_id: device.integrationUniqueId } : {}),
+      ...(device?.deviceId ? { integration_device_id: device.deviceId } : {}),
     };
   }
   getCardSize() { return 9; }
@@ -333,7 +323,7 @@ class EpeverSolarDashboard extends HTMLElement {
 
   _entityId(key) {
     const configured = this._config.entities?.[key];
-    if (configured) return configured;
+    if (configured && this._hass?.states?.[configured]) return configured;
     const names = {
       home_power: ["load_power"],
       home_voltage: ["load_voltage"],
@@ -347,6 +337,9 @@ class EpeverSolarDashboard extends HTMLElement {
     for (const name of names) {
       const registered = this._resolvedEntities.get(name);
       if (registered && registered.startsWith(`${domain}.`)) return registered;
+    }
+    if (configured) return configured;
+    for (const name of names) {
       for (const prefix of ["epever_solar", "epever"]) {
         const id = `${domain}.${prefix}_${name}`;
         if (this._hass?.states[id]) return id;
@@ -356,18 +349,33 @@ class EpeverSolarDashboard extends HTMLElement {
   }
 
   _refreshEntityRegistry() {
-    const registry = this._hass?.entities;
-    if (!registry || registry === this._entityRegistryRef || !this._config) return;
-    this._entityRegistryRef = registry;
+    const registry = this._hass?.entities || {};
+    if (!this._config) return;
     this._resolvedEntities = new Map();
-    const entryId = this._config.integration_entry_id;
-    const uniqueId = this._config.integration_unique_id;
-    if (!entryId || !uniqueId) return;
-    const prefix = `${uniqueId}_`;
+    const devices = new Map();
     for (const [entityId, entity] of Object.entries(registry)) {
-      if (entity.config_entry_id !== entryId || !entity.unique_id?.startsWith(prefix)) continue;
-      this._resolvedEntities.set(entity.unique_id.slice(prefix.length), entityId);
+      const key = entity.translation_key;
+      const deviceId = entity.device_id;
+      if (entity.platform !== "epever_solar" || !deviceId || !EPEVER_ENTITY_KEYS.has(key)) continue;
+      if (!devices.has(deviceId)) devices.set(deviceId, new Map());
+      devices.get(deviceId).set(key, entity.entity_id || entityId);
     }
+
+    let deviceId = this._config.integration_device_id;
+    if (!deviceId) {
+      const configuredEntities = new Set(Object.values(this._config.entities || {}));
+      const matchingDevices = [...devices].filter(([, entities]) =>
+        [...entities.values()].some(entityId => configuredEntities.has(entityId))
+      );
+      if (matchingDevices.length === 1) {
+        [deviceId] = matchingDevices[0];
+      } else if (configuredEntities.size === 0 && devices.size === 1) {
+        [deviceId] = devices.keys();
+      }
+      if (deviceId) this._config.integration_device_id = deviceId;
+    }
+    const entities = devices.get(deviceId);
+    if (entities) this._resolvedEntities = entities;
   }
 
   _num(key, fallback = null) {

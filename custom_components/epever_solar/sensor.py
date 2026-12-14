@@ -111,6 +111,7 @@ class EpeverSolarSensor(CoordinatorEntity[EpeverSolarCoordinator], SensorEntity)
         self.item = item
         self.entity_description = SensorEntityDescription(
             key=item.key,
+            translation_key=item.key,
             name=item.name,
             native_unit_of_measurement=item.unit,
             device_class=item.device_class,

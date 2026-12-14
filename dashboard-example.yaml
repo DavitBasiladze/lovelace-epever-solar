@@ -45,7 +45,7 @@ views:
               usage_total: sensor.epever_solar_usage_total
               charging_mode: select.epever_solar_charging_mode
               discharging_mode: select.epever_solar_discharging_mode
-              charge_control_mode: select.epever_solar_charge_control_mode
+              charge_control_mode: select.epever_solar_battery_control_mode
             pv_max_w: 15000
             home_max_w: 15000
             grid_max_w: 10000

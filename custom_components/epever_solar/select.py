@@ -38,6 +38,7 @@ class EpeverSolarSelect(CoordinatorEntity[EpeverSolarCoordinator], SelectEntity)
         self.address, self.shift, self.width = MODE_FIELDS[field]
         self.values = MODE_OPTIONS[field]
         self._attr_name = MODE_NAMES[field]
+        self._attr_translation_key = field
         self._attr_options = list(self.values)
         self._attr_unique_id = f"{coordinator.entry.unique_id}_{field}"
         self._attr_device_info = DeviceInfo(

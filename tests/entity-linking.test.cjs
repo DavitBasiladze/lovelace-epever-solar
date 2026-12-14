@@ -1,0 +1,140 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const source = readFileSync(
+  path.join(__dirname, "../custom_components/epever_solar/epever-solar.js"),
+  "utf8",
+);
+const elements = new Map();
+const context = {
+  HTMLElement: class HTMLElement {},
+  customElements: {
+    define: (name, element) => elements.set(name, element),
+    get: name => elements.get(name),
+  },
+  document: { createElement: () => ({}) },
+  window: { customCards: [] },
+};
+vm.runInNewContext(source, context, { filename: "epever-solar.js" });
+const Card = elements.get("epever-solar-dashboard");
+
+function registryEntity(entityId, deviceId, translationKey, platform = "epever_solar") {
+  return { entity_id: entityId, device_id: deviceId, platform, translation_key: translationKey };
+}
+
+function createCard(config, hass) {
+  const card = Object.create(Card.prototype);
+  card._config = { ...config, entities: config.entities || {} };
+  card._hass = hass;
+  card._resolvedEntities = new Map();
+  card._refreshEntityRegistry();
+  return card;
+}
+
+test("card picker maps custom-named device entities by translation key and device ID", () => {
+  const hass = {
+    entities: {
+      "sensor.cabin_pv_total": registryEntity("sensor.cabin_pv_total", "device-cabin", "pv_power"),
+      "sensor.cabin_load": registryEntity("sensor.cabin_load", "device-cabin", "load_power"),
+      "select.cabin_battery_control": registryEntity("select.cabin_battery_control", "device-cabin", "charge_control_mode"),
+      "sensor.garage_pv_total": registryEntity("sensor.garage_pv_total", "device-garage", "pv_power"),
+      "sensor.foreign_power": registryEntity("sensor.foreign_power", "device-foreign", "pv_power", "other_integration"),
+    },
+  };
+
+  const config = Card.getStubConfig(hass);
+
+  assert.equal(config.integration_device_id, "device-cabin");
+  assert.equal(config.entities.pv_power, "sensor.cabin_pv_total");
+  assert.equal(config.entities.load_power, "sensor.cabin_load");
+  assert.equal(config.entities.home_power, "sensor.cabin_load");
+  assert.equal(config.entities.charge_control_mode, "select.cabin_battery_control");
+  assert.equal(config.entities["sensor.garage_pv_total"], undefined);
+  assert.equal(config.entities["sensor.foreign_power"], undefined);
+});
+
+test("refresh follows renamed entities and resolves the actual battery control selector", () => {
+  const hass = {
+    entities: {
+      "sensor.cabin_pv_total": registryEntity("sensor.cabin_pv_total", "device-cabin", "pv_power"),
+      "select.epever_solar_battery_control_mode": registryEntity("select.epever_solar_battery_control_mode", "device-cabin", "charge_control_mode"),
+      "sensor.garage_pv_total": registryEntity("sensor.garage_pv_total", "device-garage", "pv_power"),
+    },
+    states: {
+      "sensor.cabin_pv_total": { state: "1200" },
+      "select.epever_solar_battery_control_mode": { state: "SOC" },
+      "sensor.garage_pv_total": { state: "800" },
+    },
+  };
+  const card = createCard({
+    integration_device_id: "device-cabin",
+    entities: {
+      pv_power: "sensor.old_pv_name",
+      charge_control_mode: "select.epever_solar_charge_control_mode",
+    },
+  }, hass);
+
+  assert.equal(card._entityId("pv_power"), "sensor.cabin_pv_total");
+  assert.equal(card._entityId("charge_control_mode"), "select.epever_solar_battery_control_mode");
+
+  const renamedEntity = hass.entities["sensor.cabin_pv_total"];
+  renamedEntity.entity_id = "sensor.roof_array_output";
+  delete hass.states["sensor.cabin_pv_total"];
+  hass.states["sensor.roof_array_output"] = { state: "1350" };
+  card._refreshEntityRegistry();
+
+  assert.equal(card._entityId("pv_power"), "sensor.roof_array_output");
+  assert.equal(card._entityId("charge_control_mode"), "select.epever_solar_battery_control_mode");
+});
+
+test("a valid manually selected entity remains the user's choice", () => {
+  const hass = {
+    entities: {
+      "sensor.cabin_pv_total": registryEntity("sensor.cabin_pv_total", "device-cabin", "pv_power"),
+      "sensor.external_pv_total": registryEntity("sensor.external_pv_total", "device-other", "pv_power", "other_integration"),
+    },
+    states: {
+      "sensor.cabin_pv_total": { state: "900" },
+      "sensor.external_pv_total": { state: "1200" },
+    },
+  };
+  const card = createCard({
+    integration_device_id: "device-cabin",
+    entities: { pv_power: "sensor.external_pv_total" },
+  }, hass);
+
+  assert.equal(card._entityId("pv_power"), "sensor.external_pv_total");
+});
+
+test("an existing empty card can recover automatically when only one Epever device exists", () => {
+  const hass = {
+    entities: {
+      "sensor.cabin_pv_total": registryEntity("sensor.cabin_pv_total", "device-cabin", "pv_power"),
+    },
+    states: { "sensor.cabin_pv_total": { state: "900" } },
+  };
+  const card = createCard({ entities: {} }, hass);
+
+  assert.equal(card._config.integration_device_id, "device-cabin");
+  assert.equal(card._entityId("pv_power"), "sensor.cabin_pv_total");
+});
+
+test("an unassigned legacy card stays unlinked when multiple Epever devices make it ambiguous", () => {
+  const hass = {
+    entities: {
+      "sensor.cabin_pv_total": registryEntity("sensor.cabin_pv_total", "device-cabin", "pv_power"),
+      "sensor.garage_pv_total": registryEntity("sensor.garage_pv_total", "device-garage", "pv_power"),
+    },
+    states: {
+      "sensor.cabin_pv_total": { state: "900" },
+      "sensor.garage_pv_total": { state: "700" },
+    },
+  };
+  const card = createCard({ entities: {} }, hass);
+
+  assert.equal(card._config.integration_device_id, undefined);
+  assert.equal(card._entityId("pv_power"), null);
+});

@@ -77,6 +77,7 @@ class EpeverFaultSensor(CoordinatorEntity[EpeverSolarCoordinator], BinarySensorE
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_has_entity_name = True
     _attr_name = "Fault"
+    _attr_translation_key = "fault"
 
     def __init__(self, coordinator: EpeverSolarCoordinator) -> None:
         super().__init__(coordinator)
