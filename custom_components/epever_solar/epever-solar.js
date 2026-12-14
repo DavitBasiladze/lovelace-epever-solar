@@ -17,7 +17,60 @@ class EpeverSolarDashboard extends HTMLElement {
   }
 
   static getConfigElement() { return document.createElement("epever-solar-dashboard-editor"); }
-  static getStubConfig() { return { type:"custom:epever-solar-dashboard", title:"Energy Flow", pv_max_w:15000, home_max_w:15000, grid_max_w:10000, entities:{} }; }
+  static getStubConfig(hass) {
+    const entityKeys = [
+      "grid_voltage", "grid_current", "grid_frequency", "grid_power",
+      "load_voltage", "load_current", "load_frequency", "load_power",
+      "battery_voltage", "battery_current", "battery_state_of_charge", "battery_power",
+      "pv1_voltage", "pv2_voltage", "pv1_current", "pv2_current", "pv1_power", "pv2_power",
+      "pv_temperature", "charging_status", "battery_flow", "operating_mode", "grid_status",
+      "load_power_raw", "dc_bus_voltage", "battery_temperature", "temperature_3", "temperature_4",
+      "pv_power", "pv1_energy_today", "pv1_energy_total", "pv2_energy_today", "pv2_energy_total",
+      "utility_charging_today", "utility_charging_total", "load_usage_today", "load_usage_total",
+      "generation_today", "generation_total", "usage_today", "usage_total",
+      "charging_mode", "discharging_mode", "charge_control_mode", "fault",
+    ];
+    const entities = hass?.entities || {};
+    const devices = new Map();
+    for (const [registryId, entity] of Object.entries(entities)) {
+      if (entity.platform !== "epever_solar" || !entity.unique_id) continue;
+      const key = entityKeys.find(candidate => entity.unique_id.endsWith(`_${candidate}`));
+      if (!key) continue;
+      const integrationUniqueId = entity.unique_id.slice(0, -(key.length + 1));
+      const deviceId = entity.config_entry_id || integrationUniqueId;
+      if (!devices.has(deviceId)) {
+        devices.set(deviceId, {
+          integrationEntryId: entity.config_entry_id,
+          integrationUniqueId,
+          entities: {},
+        });
+      }
+      const device = devices.get(deviceId);
+      device.entities[key] = entity.entity_id || registryId;
+    }
+    const device = devices.values().next().value;
+    if (device) {
+      for (const [alias, key] of Object.entries({
+        home_power: "load_power",
+        home_voltage: "load_voltage",
+        home_current: "load_current",
+        home_frequency: "load_frequency",
+        soc: "battery_state_of_charge",
+      })) {
+        if (device.entities[key]) device.entities[alias] = device.entities[key];
+      }
+    }
+    return {
+      type:"custom:epever-solar-dashboard",
+      title:"Energy Flow",
+      pv_max_w:15000,
+      home_max_w:15000,
+      grid_max_w:10000,
+      entities: device?.entities || {},
+      ...(device?.integrationEntryId ? { integration_entry_id: device.integrationEntryId } : {}),
+      ...(device?.integrationUniqueId ? { integration_unique_id: device.integrationUniqueId } : {}),
+    };
+  }
   getCardSize() { return 9; }
 
   _render() {
