@@ -56,6 +56,54 @@ test("card picker maps custom-named device entities by translation key and devic
   assert.equal(config.entities["sensor.foreign_power"], undefined);
 });
 
+test("card picker maps every integration entity without relying on unique_id", () => {
+  const sensorSource = readFileSync(
+    path.join(__dirname, "../custom_components/epever_solar/sensor.py"),
+    "utf8",
+  );
+  const sensorKeys = [...sensorSource.matchAll(/Measurement\("([^"]+)"/g)].map(match => match[1]);
+  const keys = [...sensorKeys, "charging_mode", "discharging_mode", "charge_control_mode", "fault"];
+  const entities = {};
+  for (const key of keys) {
+    const domain = key === "fault" ? "binary_sensor" :
+      ["charging_mode", "discharging_mode", "charge_control_mode"].includes(key) ? "select" : "sensor";
+    const entityId = key === "charge_control_mode"
+      ? "select.epever_solar_battery_control_mode"
+      : `${domain}.custom_inverter_${key}`;
+    entities[`registry-${key}`] = registryEntity(entityId, "device-custom", key);
+  }
+
+  const config = Card.getStubConfig({ entities });
+
+  assert.equal(config.integration_device_id, "device-custom");
+  for (const key of keys) assert.equal(config.entities[key], entities[`registry-${key}`].entity_id, key);
+  assert.equal(config.entities.home_power, "sensor.custom_inverter_load_power");
+  assert.equal(config.entities.soc, "sensor.custom_inverter_battery_state_of_charge");
+});
+
+test("legacy registry entries without translation_key recover from entity ID suffixes", () => {
+  const hass = {
+    entities: {
+      "sensor.cabin_custom_pv_power": {
+        entity_id: "sensor.cabin_custom_pv_power",
+        device_id: "device-cabin",
+        platform: "epever_solar",
+      },
+      "select.epever_solar_battery_control_mode": {
+        entity_id: "select.epever_solar_battery_control_mode",
+        device_id: "device-cabin",
+        platform: "epever_solar",
+      },
+    },
+  };
+
+  const config = Card.getStubConfig(hass);
+
+  assert.equal(config.integration_device_id, "device-cabin");
+  assert.equal(config.entities.pv_power, "sensor.cabin_custom_pv_power");
+  assert.equal(config.entities.charge_control_mode, "select.epever_solar_battery_control_mode");
+});
+
 test("refresh follows renamed entities and resolves the actual battery control selector", () => {
   const hass = {
     entities: {
