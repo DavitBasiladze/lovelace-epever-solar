@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 12659)
-Total output lines: 689
-
 /* Epever Solar dashboard card — a single-file, configurable Lovelace card. */
 const EPEVER_ENTITY_KEYS = new Set([
   "grid_voltage", "grid_current", "grid_frequency", "grid_power",
@@ -217,7 +214,47 @@ class EpeverSolarDashboard extends HTMLElement {
     if (title && this._config.title) title.textContent = this._config.title;
     this._bindHistoryTargets();
     this.shadowRoot.querySelectorAll("[data-mode]").forEach(control => {
-      control.addEventListener("change", () => this._applyMode(control));…659 tokens truncated…st target = findTarget(event);
+      control.addEventListener("change", () => this._applyMode(control));
+    });
+  }
+
+  _bindHistoryTargets() {
+    const targets = {
+      pvPower:"pv_power", gridPower:"grid_power", loadPower:"home_power",
+      batteryValue:"battery_voltage", batteryVoltage:"battery_voltage", gridVoltage:"grid_voltage", loadVoltage:"home_voltage",
+      todayGenerated:"generation_today", todayUsed:"load_usage_total", outputSource:"operating_mode",
+      socText:"soc", pv1Voltage:"pv1_voltage",
+      pv1Current:"pv1_current", pv1Power:"pv1_power", pv2Voltage:"pv2_voltage",
+      pv2Current:"pv2_current", pv2Power:"pv2_power", pvTemp:"pv_temperature",
+      pvTotalSmall:"pv_power", batterySocDetail:"soc", batteryVoltageSmall:"battery_voltage",
+      batteryCurrent:"battery_current", batteryPowerDetail:"battery_power", batteryFlowRaw:"battery_flow",
+      batteryTemp:"battery_temperature", dcBusVoltage:"dc_bus_voltage",
+      chargingStatus:"charging_status", batteryFlow:"battery_flow", batteryFlowDetail:"battery_flow",
+      flowMode:"battery_flow", gridVoltageDetail:"grid_voltage", gridCurrent:"grid_current",
+      gridFrequency:"grid_frequency", gridPowerDetail:"grid_power", gridStatus:"grid_status",
+      operatingMode:"operating_mode", controlModeDetail:"charge_control_mode", faultDetails:"fault",
+      loadPowerDetail:"home_power", loadVoltageDetail:"home_voltage", loadCurrent:"home_current",
+      loadFrequency:"home_frequency", loadPowerRaw:"load_power_raw", temperature3:"temperature_3",
+      temperature4:"temperature_4", pv1EnergyToday:"pv1_energy_today", pv1EnergyTotal:"pv1_energy_total",
+      pv2EnergyToday:"pv2_energy_today", pv2EnergyTotal:"pv2_energy_total",
+      utilityChargeToday:"utility_charging_today", utilityChargeTotal:"utility_charging_total",
+      loadUsageToday:"load_usage_total", loadUsageTodayRaw:"load_usage_today", loadUsageTotal:"load_usage_total",
+      generationTodayDetail:"generation_today", generationTotalDetail:"generation_total",
+      usageTodayDetail:"usage_today", usageTotalDetail:"usage_total", faultStatus:"fault",
+    };
+    for (const [id, entityKey] of Object.entries(targets)) {
+      const element = this.shadowRoot.getElementById(id);
+      if (!element) continue;
+      element.dataset.historyEntity = entityKey;
+      element.classList.add("history-value");
+      element.setAttribute("role", "button");
+      element.tabIndex = 0;
+      element.setAttribute("aria-label", `Show ${entityKey.replaceAll("_", " ")} history`);
+    }
+    if (this._historyEventsBound) return;
+    const findTarget = event => event.composedPath().find(node => node?.dataset?.historyEntity);
+    this.shadowRoot.addEventListener("click", event => {
+      const target = findTarget(event);
       if (target) this._showEntityHistory(target.dataset.historyEntity);
     });
     this.shadowRoot.addEventListener("keydown", event => {
