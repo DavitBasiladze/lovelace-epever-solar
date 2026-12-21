@@ -29,13 +29,15 @@ This release targets Epever HP-AH hybrid inverters using an Epever Wi-Fi adapter
 
 The adapter must be reachable from Home Assistant on the local network. The default port is `9999` and the default Modbus unit ID is `1`.
 
-## Install from the Home Assistant Marketplace
+## Install from the Home Assistant Marketplace (2026.11 and later)
 
-1. Open **Settings → Marketplace → Add from link**.
-2. Enter this repository's GitHub URL and select **Add**.
-3. If asked for a content type, choose **Integration**.
-4. Open **Epever Solar** and select **Install**. Restart Home Assistant if it asks you to.
-5. Go to **Settings → Devices & services → Add integration**, then search for **Epever Solar**.
+1. Open **Settings → Marketplace** and search for **Epever Solar**.
+2. Open **Epever Solar** and select **Install**. Restart Home Assistant if prompted.
+3. If the setup form does not open automatically, go to **Settings → Devices & services → Add integration** and search for **Epever Solar**.
+
+If the listing has not appeared in your catalog yet, use **Settings → Marketplace → Add from link**. Paste `https://github.com/DavitBasiladze/lovelace-epever-solar`, select **Add**, and choose **Integration** if prompted. Then open the listing and install it.
+
+Already installed from the GitHub link? No reinstall is needed. Marketplace treats the existing install as a catalog repository once it sees the listing.
 
 The setup form asks for:
 
@@ -52,15 +54,15 @@ The integration attempts a live read before saving the device. If it cannot conn
 
 ## HACS on Home Assistant 2026.10 and earlier
 
-1. Open **HACS → ⋮ → Custom repositories**.
-2. Add the GitHub repository URL and select **Integration**.
+1. Open **HACS** and search for **Epever Solar**.
+2. If it does not appear, open **HACS → ⋮ → Custom repositories**, paste the GitHub URL, and select **Integration**.
 3. Download **Epever Solar**, restart Home Assistant, then add it from **Settings → Devices & services → Add integration**. Enter the inverter's network details once. Then add **Epever Solar Dashboard** from any dashboard's card picker; the card links the detected entities automatically.
 
 The bundled card is served from the integration; install only this repository. Do not add a second copy as a separate dashboard repository.
 
-## Publishing to the default catalog
+## Community catalog
 
-The repository can first be installed by its GitHub link. To appear in the default Marketplace catalog, it must be public, have a release, and pass the Marketplace/HACS validation and Hassfest checks; then its owner can submit it to the community catalog for review. Catalog inclusion is a separate maintainer review.
+Epever Solar is listed in the default community catalog used by Marketplace and HACS. See the [merged catalog submission](https://github.com/hacs/default/pull/15884).
 
 ## License
 
