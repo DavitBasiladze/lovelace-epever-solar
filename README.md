@@ -23,9 +23,24 @@ The card shows solar, battery, grid, and home flow in one responsive view, plus 
 
 The PV, home, and grid display ranges are editable in the card settings: type any whole-watt value or use the up/down controls to change it by 1 W. These values set the visual scale for the PV bar and Home/Grid rings only; they do not limit inverter output, and remain hidden on the dashboard. Daily **Load used** is calculated from the change in the cumulative load-energy counter since local midnight, so it remains useful when an inverter's daily counter stays at zero. Raw daily counters remain available in Diagnostics. Home Assistant recorder history is used to find the counter value at the start of the day; if that history is unavailable, the card uses a non-zero daily counter when provided. When added from the card picker, entity IDs are linked to the configured inverter automatically, including when the device has a custom name or entity IDs have been renamed.
 
+## Connection health and energy statistics (1.0.17)
+
+The bundled card now includes two expandable sections: **Connection health** and **Energy statistics**. Existing dashboards are not rewritten.
+
+- Connection status, last successful update, most recent response time, consecutive failed polls and success percentage over the last 20 polls.
+- The first two consecutive failed polls retain the last valid measurement snapshot, visibly marked stale. The third marks live measurements unavailable. Successful polling recovers automatically. Data is also stale after 10 seconds without a successful poll.
+- For automations require the new **Data Fresh** connectivity binary sensor to be On before using live readings. Existing mode controls reject writes while stale. Physical fault status is unavailable while stale; an old fault is not treated as current.
+- Download diagnostics from the integration's three-dot menu: current register snapshot and up to 24 hours of raw register samples (one every five minutes in memory, reset on restart). No host address or credentials are included.
+
+The **Today / Month / Year** tabs show generation, calculated load usage, battery charge/discharge, grid import and estimated direct solar savings. Calendar periods use the Home Assistant time zone. Native cumulative counters provide generation and load deltas; battery and grid energy are estimated from measured power. Missing samples are excluded, and periods with incomplete coverage are labelled partial. New statistics begin tracking after installation, not retroactively; native daily generation remains available where supported. In-progress accounting is saved locally about once per minute and on orderly unload; an abrupt power loss can lose the last minute of sampled energy.
+
+For optional estimates, go to **Settings → Devices & services → Epever Solar → Configure** and enter the battery capacity in kWh, a display-only reserve SOC percentage and electricity tariff in your Home Assistant currency/kWh. A zero capacity or tariff disables its estimate. Runtime depends on reported SOC and current battery discharge power; it is not a cutoff or control. Estimated direct solar savings exclude battery storage, exports, fixed charges and other bill components. These options never change inverter settings.
+
+The new sensors can also be used in other dashboards independently, including cumulative battery charge/discharge and grid import energy sensors. The bundled card auto-discovers them; there is no separate dashboard package to install.
+
 ## Compatibility
 
-Supported PyModbus versions remain 3.11.2 through 3.17.x, including the 3.17.0 requirement in Home Assistant 2027.1. Starting with version 1.0.16, inverter data is polled every 3 seconds under normal communication conditions (previously 5 seconds). Existing sensor IDs, mode selectors and card are unchanged; reads and writes remain serialized.
+Supported PyModbus versions remain 3.11.2 through 3.17.x, including the 3.17.0 requirement in Home Assistant 2027.1. Starting with version 1.0.16, inverter data is polled every 3 seconds under normal communication conditions (previously 5 seconds). Existing sensor IDs and mode selectors are preserved; reads and writes remain serialized.
 
 This release targets Epever HP-AH hybrid inverters using an Epever Wi-Fi adapter configured as a **TCP Server**. The confirmed device in the development setup is an HP5542-AH hybrid inverter. Other models may use different Modbus registers and are not claimed as compatible yet.
 

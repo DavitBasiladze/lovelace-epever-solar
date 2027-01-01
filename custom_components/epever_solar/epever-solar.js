@@ -9,7 +9,15 @@ const EPEVER_ENTITY_KEYS = new Set([
   "pv_power", "pv1_energy_today", "pv1_energy_total", "pv2_energy_today", "pv2_energy_total",
   "utility_charging_today", "utility_charging_total", "load_usage_today", "load_usage_total",
   "generation_today", "generation_total", "usage_today", "usage_total",
-  "charging_mode", "discharging_mode", "charge_control_mode", "fault",
+  "charging_mode", "discharging_mode", "charge_control_mode", "fault", "data_fresh",
+  "connection_status", "connection_quality", "response_time", "consecutive_failures",
+  "last_successful_update", "battery_runtime_remaining", "generation_this_month", "generation_this_year",
+  "load_usage_calculated_today", "load_usage_calculated_this_month", "load_usage_calculated_this_year", "battery_charge_energy_today",
+  "battery_charge_energy_this_month", "battery_charge_energy_this_year", "battery_charge_energy_total", "battery_discharge_energy_today",
+  "battery_discharge_energy_this_month", "battery_discharge_energy_this_year", "battery_discharge_energy_total", "grid_import_energy_today",
+  "grid_import_energy_this_month", "grid_import_energy_this_year", "grid_import_energy_total", "direct_solar_energy_today",
+  "direct_solar_energy_this_month", "direct_solar_energy_this_year", "direct_solar_energy_total", "estimated_savings_today",
+  "estimated_savings_this_month", "estimated_savings_this_year",
 ]);
 
 const EPEVER_ENTITY_ID_SUFFIXES = [
@@ -141,6 +149,20 @@ class EpeverSolarDashboard extends HTMLElement {
         .details {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px;}
         .detail {padding:13px 14px;border:1px solid var(--line);border-radius:16px;background:#ffffff05;min-width:0;}
         .energy-totals {grid-column:1/-1;}
+        .telemetry {grid-column:1/-1;}
+        .telemetry summary {cursor:pointer;}
+        .telemetry[open] summary {margin-bottom:12px;}
+        .telemetry .mini-grid {grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;}
+        .stats-tabs {display:flex;gap:6px;margin:0 0 12px;}
+        .stats-tabs button {flex:1;border:1px solid #ffffff20;background:#ffffff08;color:inherit;padding:8px;border-radius:8px;font:inherit;cursor:pointer;}
+        .stats-tabs button[aria-pressed="true"] {background:#55d9b721;border-color:#55d9b7;color:#8af0c9;}
+        .telemetry-note {font-size:11px;line-height:1.5;color:#99a9bd;margin:10px 0 0;}
+        .live[data-status="reconnecting"], .live[data-status="degraded"] {color:#ffd080;}
+        .live[data-status="offline"] {color:#ff8796;}
+        .live[data-status="reconnecting"] .dot, .live[data-status="degraded"] .dot {background:#ffd080;box-shadow:none;animation:none;}
+        .live[data-status="offline"] .dot {background:#ff8796;box-shadow:none;animation:none;}
+        #connectionNote:empty {display:none;}
+        #connectionNote {color:#ffd080;font-size:11px;margin:0 0 8px;}
         .energy-totals .mini-grid {grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 14px;}
         .energy-totals .mini-grid > div {min-width:0;padding:5px 0;border-bottom:1px solid #ffffff0a;}
         .diagnostics {grid-column:1/-1;padding:0;overflow:hidden;}
@@ -175,7 +197,7 @@ class EpeverSolarDashboard extends HTMLElement {
           <header class="top">
             <div class="brand"><div class="mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 17.5 7.2 6h9.6L20 17.5H4Z" stroke="currentColor" stroke-width="1.8"/><path d="M7.2 10h9.6M6.1 14h11.8M9 6l-1 11.5M15 6l1 11.5" stroke="currentColor" stroke-width="1.3"/><path d="M12 2.5v2M3 4.5l1.4 1.4M21 4.5l-1.4 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
               <div><div class="eyebrow">ENERGY MANAGEMENT</div><div class="brand-name">EPEVER · SOLAR SYSTEM</div></div></div>
-            <div class="live"><span class="dot"></span><span id="connection">LIVE MONITORING</span></div>
+            <div class="live" id="connectionBadge"><span class="dot"></span><span id="connection">LIVE MONITORING</span></div>
           </header>
           <div class="headline"><div><h2 id="title">Energy Flow</h2><div class="sub">Solar generation · Battery · Grid · Home load</div></div>
             <div class="status-group"><div class="mode source-mode unknown" id="sourceModeCard"><small>Inverter output</small><strong id="outputSource">—</strong></div>
@@ -201,6 +223,8 @@ class EpeverSolarDashboard extends HTMLElement {
             <article class="detail"><div class="detail-title">⌂ &nbsp;Home load</div><div class="mini-grid"><div><span class="mini-label">Power</span><span class="mini-value" id="loadPowerDetail">— W</span></div><div><span class="mini-label">Voltage</span><span class="mini-value" id="loadVoltageDetail">— V</span></div><div><span class="mini-label">Current</span><span class="mini-value" id="loadCurrent">— A</span></div><div><span class="mini-label">Frequency</span><span class="mini-value" id="loadFrequency">— Hz</span></div></div></article>
             <details class="detail diagnostics"><summary class="detail-title">Diagnostics · raw status, counters, and unverified readings</summary><div class="mini-grid"><div><span class="mini-label">Raw battery flow · 0x3038</span><span class="mini-value" id="batteryFlowRaw">—</span></div><div><span class="mini-label">Fault details</span><span class="mini-value" id="faultDetails">—</span></div><div><span class="mini-label">Controller load used today · 0x102A</span><span class="mini-value" id="loadUsageTodayRaw">— kWh</span></div><div><span class="mini-label">Additional usage today · 0x104E</span><span class="mini-value" id="usageTodayDetail">— kWh</span></div><div><span class="mini-label">Additional usage total · 0x1054</span><span class="mini-value" id="usageTotalDetail">— kWh</span></div><div><span class="mini-label">Battery temperature · 0x3030</span><span class="mini-value" id="batteryTemp">— °C</span></div><div><span class="mini-label">DC bus voltage · 0x3020</span><span class="mini-value" id="dcBusVoltage">— V</span></div><div><span class="mini-label">Load power register · 0x301B</span><span class="mini-value" id="loadPowerRaw">— W</span></div><div><span class="mini-label">Temperature register 3 · 0x3032</span><span class="mini-value" id="temperature3">— °C</span></div><div><span class="mini-label">Temperature register 4 · 0x3033</span><span class="mini-value" id="temperature4">— °C</span></div></div></details>
             <article class="detail energy-totals"><div class="detail-title">▤ &nbsp;Energy totals</div><div class="mini-grid"><div><span class="mini-label">PV1 today</span><span class="mini-value" id="pv1EnergyToday">— kWh</span></div><div><span class="mini-label">PV1 total</span><span class="mini-value" id="pv1EnergyTotal">— kWh</span></div><div><span class="mini-label">PV2 today</span><span class="mini-value" id="pv2EnergyToday">— kWh</span></div><div><span class="mini-label">PV2 total</span><span class="mini-value" id="pv2EnergyTotal">— kWh</span></div><div><span class="mini-label">Grid charge today</span><span class="mini-value" id="utilityChargeToday">— kWh</span></div><div><span class="mini-label">Grid charge total</span><span class="mini-value" id="utilityChargeTotal">— kWh</span></div><div><span class="mini-label">Load used today · calculated</span><span class="mini-value" id="loadUsageToday">— kWh</span></div><div><span class="mini-label">Load use total</span><span class="mini-value" id="loadUsageTotal">— kWh</span></div><div><span class="mini-label">Generation today</span><span class="mini-value" id="generationTodayDetail">— kWh</span></div><div><span class="mini-label">Generation total</span><span class="mini-value" id="generationTotalDetail">— kWh</span></div></div></article>
+            <details class="detail telemetry"><summary class="detail-title">Connection health</summary><div class="mini-grid"><div><span class="mini-label">Status</span><span class="mini-value" id="connectionDetail">—</span></div><div><span class="mini-label">Poll quality</span><span class="mini-value" id="connectionQuality">—</span></div><div><span class="mini-label">Response</span><span class="mini-value" id="connectionResponse">—</span></div><div><span class="mini-label">Failed polls</span><span class="mini-value" id="connectionFailures">—</span></div><div><span class="mini-label">Last successful poll</span><span class="mini-value" id="connectionLastSuccess">—</span></div><div><span class="mini-label">Fresh data</span><span class="mini-value" id="connectionFresh">—</span></div></div><p class="telemetry-note" id="connectionNote"></p><p class="telemetry-note">Quality is based on the last 20 polls. Download the full register diagnostics from the integration menu.</p></details>
+            <details class="detail telemetry"><summary class="detail-title">Energy statistics</summary><div class="stats-tabs" aria-label="Statistics period"><button type="button" data-stats-period="day" aria-pressed="true">Today</button><button type="button" data-stats-period="month" aria-pressed="false">Month</button><button type="button" data-stats-period="year" aria-pressed="false">Year</button></div><div class="mini-grid"><div><span class="mini-label">Solar generation</span><span class="mini-value" id="statsGeneration">—</span></div><div><span class="mini-label">Home usage</span><span class="mini-value" id="statsLoad">—</span></div><div><span class="mini-label">Battery charged</span><span class="mini-value" id="statsCharge">—</span></div><div><span class="mini-label">Battery discharged</span><span class="mini-value" id="statsDischarge">—</span></div><div><span class="mini-label">Grid import</span><span class="mini-value" id="statsGrid">—</span></div><div><span class="mini-label">Solar savings</span><span class="mini-value" id="statsSavings">—</span></div><div><span class="mini-label">Battery runtime now</span><span class="mini-value" id="statsRuntime">—</span></div></div><p class="telemetry-note" id="statsCoverage"></p><p class="telemetry-note">≈ estimated from measured power; gaps excluded. Savings count direct solar contribution only. Configure battery capacity, reserve and tariff in the integration options. Runtime uses reported SOC and current draw; it is not a protection setting.</p></details>
           </section>
           <footer class="bottom" aria-label="Inverter mode controls">
             <label class="chip mode-chip"><i class="tiny"></i><span>Charging:</span><select class="mode-select" data-mode="charging_mode" aria-label="Charging mode"><option value="">Waiting…</option></select></label>
@@ -213,6 +237,12 @@ class EpeverSolarDashboard extends HTMLElement {
     const title = this.shadowRoot.getElementById("title");
     if (title && this._config.title) title.textContent = this._config.title;
     this._bindHistoryTargets();
+    this.shadowRoot.querySelectorAll("[data-stats-period]").forEach(button => {
+      button.addEventListener("click", () => {
+        this._statsPeriod = button.dataset.statsPeriod;
+        if (this._hass) this._updateTelemetry();
+      });
+    });
     this.shadowRoot.querySelectorAll("[data-mode]").forEach(control => {
       control.addEventListener("change", () => this._applyMode(control));
     });
@@ -352,7 +382,7 @@ class EpeverSolarDashboard extends HTMLElement {
       soc: ["battery_state_of_charge"],
       fault: ["fault"],
     }[key] || [key];
-    const domain = key === "fault" ? "binary_sensor" :
+    const domain = ["fault", "data_fresh"].includes(key) ? "binary_sensor" :
       ["charging_mode", "discharging_mode", "charge_control_mode"].includes(key) ? "select" : "sensor";
     for (const name of names) {
       const registered = this._resolvedEntities.get(name);
@@ -429,7 +459,7 @@ class EpeverSolarDashboard extends HTMLElement {
       if (JSON.stringify(existing) !== JSON.stringify(options)) {
         control.replaceChildren(...options.map(option => new Option(option, option)));
       }
-      control.disabled = unavailable;
+      control.disabled = unavailable || this._raw("data_fresh") === "off";
       if (current && options.includes(current)) control.value = current;
     }
   }
@@ -439,6 +469,11 @@ class EpeverSolarDashboard extends HTMLElement {
     const entityId = this._entityId(field);
     const previous = this._raw(field);
     if (!entityId || !control.value) return;
+    if (this._raw("data_fresh") === "off") {
+      control.value = previous || "";
+      this._text("modeError", "Waiting for fresh inverter data.");
+      return;
+    }
     control.disabled = true;
     this._text("modeError", "");
     try {
@@ -454,9 +489,56 @@ class EpeverSolarDashboard extends HTMLElement {
     }
   }
 
+  _updateTelemetry() {
+    const status = this._raw("connection_status");
+    const online = ["pv_power", "battery_voltage", "grid_power", "load_power", "home_power"].some(key => this._raw(key) !== null);
+    const labels = {online:"LIVE MONITORING", degraded:"DEGRADED", reconnecting:"RECONNECTING · STALE", offline:"OFFLINE"};
+    this._text("connection", labels[status] || (online ? "LIVE MONITORING" : "Waiting for data"));
+    const badge = this.shadowRoot.getElementById("connectionBadge");
+    if (badge) badge.dataset.status = status || (online ? "online" : "offline");
+    const fresh = this._raw("data_fresh");
+    this._text("connectionDetail", status ? (labels[status] || status) : "—");
+    const valueWithUnit = (key, unit, digits=0) => {
+      const value = this._num(key);
+      return value === null ? "—" : `${this._fmt(value, digits)} ${unit}`;
+    };
+    this._text("connectionQuality", valueWithUnit("connection_quality", "%", 1));
+    this._text("connectionResponse", valueWithUnit("response_time", "ms"));
+    this._text("connectionFailures", this._fmt(this._num("consecutive_failures")));
+    const last = this._raw("last_successful_update");
+    const date = last && new Date(last);
+    this._text("connectionLastSuccess", date && Number.isFinite(date.getTime()) ? date.toLocaleString(this._hass.locale?.language || "en-US") : "—");
+    this._text("connectionFresh", fresh === "on" ? "Yes" : fresh === "off" ? "No" : "—");
+    this._text("connectionNote", fresh === "off" ? "Data is not current. Any retained measurements are the last known readings. Mode controls are blocked." : "");
+    const period = this._statsPeriod || "day";
+    const suffix = {day:"today",month:"this_month",year:"this_year"}[period] || "today";
+    this.shadowRoot.querySelectorAll("[data-stats-period]").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.statsPeriod === period));
+    });
+    const metrics = [
+      ["statsGeneration", "generation"], ["statsLoad", "load_usage_calculated"],
+      ["statsCharge", "battery_charge_energy"], ["statsDischarge", "battery_discharge_energy"],
+      ["statsGrid", "grid_import_energy"], ["statsSavings", "estimated_savings"],
+    ];
+    const coverage = new Set();
+    for (const [id, metric] of metrics) {
+      const key = `${metric}_${suffix}`;
+      const entity = this._hass.states[this._entityId(key)];
+      const value = this._num(key);
+      const attrs = entity?.attributes || {};
+      const unit = attrs.unit_of_measurement || (metric === "estimated_savings" ? "" : "kWh");
+      if (attrs.period_start) coverage.add(attrs.period_start);
+      const qualifier = attrs.partial ? " · partial" : "";
+      const estimate = attrs.estimated ? "≈ " : "";
+      this._text(id, value === null ? "—" : `${estimate}${this._fmt(value, 3)} ${unit}${qualifier}`.trim());
+    }
+    this._text("statsCoverage", coverage.size ? `Period starts: ${[...coverage].join(", ")}. Partial = tracking started late or measurements were missing.` : "Statistics become available after the integration starts tracking.");
+    const runtime = this._num("battery_runtime_remaining");
+    this._text("statsRuntime", fresh === "off" || runtime === null ? "—" : `≈ ${this._fmt(runtime, 2)} h`);
+  }
+
   _update() {
     this._refreshDailyLoadUsage();
-    const e = this._config.entities || {};
     const n = key => this._num(key);
     const label = key => this._raw(key) ?? "—";
     const pv = n("pv_power"), grid = n("grid_power"), home = n("home_power");
@@ -505,11 +587,7 @@ class EpeverSolarDashboard extends HTMLElement {
     const isBypass = operatingModeLower.includes("bypass");
     const isEpever = operatingModeLower === "normal" || operatingModeLower.includes("inverter");
     const outputSource = isBypass ? "Bypass" : isEpever ? "Epever inverter" : operatingMode;
-    const online = Object.keys(e).some(key => {
-      const id = this._entityId(key);
-      return id && this._hass.states[id] && !["unknown", "unavailable"].includes(this._hass.states[id].state);
-    }) || ["pv_power", "battery_voltage", "grid_power", "load_power"].some(key => this._raw(key) !== null);
-    this._text("connection", online ? "LIVE MONITORING" : "Waiting for data");
+    this._updateTelemetry();
     this._text("pvPower", this._fmt(pv));
     this._text("gridPower", this._fmt(grid));
     this._text("loadPower", this._fmt(home));
@@ -573,7 +651,7 @@ class EpeverSolarDashboard extends HTMLElement {
     const usageToday = n("usage_today");
     const usageTotal = n("usage_total");
     const loadUsageToday = this._dailyLoadUsage?.value ??
-      (loadUsageTodayRaw > 0 ? loadUsageTodayRaw : usageToday > 0 ? usageToday : null);
+      (loadUsageTodayRaw > 0 ? loadUsageTodayRaw : usageToday > 0 ? usageToday : n("load_usage_calculated_today"));
     this._text("todayUsed", `${this._fmt(loadUsageToday,2)} kWh`);
     this._text("usedSmall", `${this._fmt(loadUsageToday,2)} kWh`);
     this._text("pv1EnergyToday", `${this._fmt(n("pv1_energy_today"),2)} kWh`);
@@ -600,11 +678,11 @@ class EpeverSolarDashboard extends HTMLElement {
       ? this._hass.states[faultEntityId]?.attributes?.active_faults || []
       : [];
     const activeFaults = Array.isArray(reportedFaults) ? reportedFaults : [];
-    const hasFault = fault === "on" || fault === "true" || activeFaults.length > 0;
-    const faultNormal = fault === "off" || fault === "false";
+    const hasFault = this._raw("data_fresh") !== "off" && (fault === "on" || fault === "true" || activeFaults.length > 0);
+    const faultNormal = this._raw("data_fresh") !== "off" && (fault === "off" || fault === "false");
     const faultDisplay = hasFault ? "Fault" : faultNormal ? "Normal" : "Unavailable";
     this._text("faultStatus", faultDisplay);
-    this._text("faultDetails", activeFaults.length ? activeFaults.join(", ") : hasFault ? "Active fault reported" : faultNormal ? "No active faults" : label("fault"));
+    this._text("faultDetails", hasFault && activeFaults.length ? activeFaults.join(", ") : hasFault ? "Active fault reported" : faultNormal ? "No active faults" : label("fault"));
     const faultModeCard = this.shadowRoot.getElementById("faultModeCard");
     if (faultModeCard) {
       faultModeCard.classList.toggle("has-fault", hasFault);

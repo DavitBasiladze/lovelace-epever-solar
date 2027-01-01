@@ -1,4 +1,3 @@
-
 {
   "config": {
     "abort": {
@@ -145,6 +144,102 @@
       },
       "load_usage_total": {
         "name": "Load Usage Total"
+      },
+      "connection_status": {
+        "name": "Connection Status",
+        "state": {
+          "online": "Online",
+          "degraded": "Degraded",
+          "reconnecting": "Reconnecting",
+          "offline": "Offline"
+        }
+      },
+      "connection_quality": {
+        "name": "Connection Quality"
+      },
+      "response_time": {
+        "name": "Response Time"
+      },
+      "consecutive_failures": {
+        "name": "Consecutive Failures"
+      },
+      "last_successful_update": {
+        "name": "Last Successful Update"
+      },
+      "battery_runtime_remaining": {
+        "name": "Estimated Battery Runtime"
+      },
+      "generation_this_month": {
+        "name": "Generation This Month"
+      },
+      "generation_this_year": {
+        "name": "Generation This Year"
+      },
+      "load_usage_calculated_today": {
+        "name": "Calculated Load Usage Today"
+      },
+      "load_usage_calculated_this_month": {
+        "name": "Calculated Load Usage This Month"
+      },
+      "load_usage_calculated_this_year": {
+        "name": "Calculated Load Usage This Year"
+      },
+      "battery_charge_energy_today": {
+        "name": "Battery Charge Energy Today"
+      },
+      "battery_charge_energy_this_month": {
+        "name": "Battery Charge Energy This Month"
+      },
+      "battery_charge_energy_this_year": {
+        "name": "Battery Charge Energy This Year"
+      },
+      "battery_charge_energy_total": {
+        "name": "Battery Charge Energy Total"
+      },
+      "battery_discharge_energy_today": {
+        "name": "Battery Discharge Energy Today"
+      },
+      "battery_discharge_energy_this_month": {
+        "name": "Battery Discharge Energy This Month"
+      },
+      "battery_discharge_energy_this_year": {
+        "name": "Battery Discharge Energy This Year"
+      },
+      "battery_discharge_energy_total": {
+        "name": "Battery Discharge Energy Total"
+      },
+      "grid_import_energy_today": {
+        "name": "Grid Import Energy Today"
+      },
+      "grid_import_energy_this_month": {
+        "name": "Grid Import Energy This Month"
+      },
+      "grid_import_energy_this_year": {
+        "name": "Grid Import Energy This Year"
+      },
+      "grid_import_energy_total": {
+        "name": "Grid Import Energy Total"
+      },
+      "direct_solar_energy_today": {
+        "name": "Estimated Direct Solar Energy Today"
+      },
+      "direct_solar_energy_this_month": {
+        "name": "Estimated Direct Solar Energy This Month"
+      },
+      "direct_solar_energy_this_year": {
+        "name": "Estimated Direct Solar Energy This Year"
+      },
+      "direct_solar_energy_total": {
+        "name": "Estimated Direct Solar Energy Total"
+      },
+      "estimated_savings_today": {
+        "name": "Estimated Solar Savings Today"
+      },
+      "estimated_savings_this_month": {
+        "name": "Estimated Solar Savings This Month"
+      },
+      "estimated_savings_this_year": {
+        "name": "Estimated Solar Savings This Year"
       }
     },
     "select": {
@@ -161,6 +256,22 @@
     "binary_sensor": {
       "fault": {
         "name": "Fault"
+      },
+      "data_fresh": {
+        "name": "Data Fresh"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Energy estimates",
+        "description": "Optional calculation inputs only. These do not change inverter settings. Enter 0 for capacity or tariff to disable the respective estimate. Reserve SOC is a display-only threshold; reported SOC may be inaccurate. Use your Home Assistant currency per kWh.",
+        "data": {
+          "battery_capacity_kwh": "Battery capacity (kWh)",
+          "battery_reserve_soc": "Display-only reserve SOC (%)",
+          "electricity_tariff": "Electricity tariff (currency/kWh)"
+        }
       }
     }
   }

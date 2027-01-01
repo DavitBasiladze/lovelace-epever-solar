@@ -133,6 +133,25 @@ class ModbusCompatibilityTests(unittest.TestCase):
         self.assertEqual(self.adapter.writes, [])
         self.assertEqual(len(self.adapter.handshakes), 1)
 
+    def test_optional_register_exception_and_malformed_frame(self):
+        from unittest.mock import Mock
+        client = Mock()
+        client.read_input_registers.return_value = types.SimpleNamespace(
+            function_code=0x84, exception_code=2, isError=lambda: True
+        )
+        self.assertIsNone(modbus._read_optional(client, 0x1000, 2, 1))
+        client.read_input_registers.return_value.exception_code = 6
+        with self.assertRaises(ConnectionError):
+            modbus._read_optional(client, 0x1000, 2, 1)
+        client.read_input_registers.return_value = types.SimpleNamespace(
+            function_code=4, registers=[1], isError=lambda: False
+        )
+        with self.assertRaises(ConnectionError):
+            modbus._read_optional(client, 0x1000, 2, 1)
+        client.read_input_registers.side_effect = TimeoutError
+        with self.assertRaises(TimeoutError):
+            modbus._read_optional(client, 0x1000, 2, 1)
+
     def test_handshake_once_per_connection_and_pause(self):
         client = modbus.EpeverClient(self.host, self.port)
         try:

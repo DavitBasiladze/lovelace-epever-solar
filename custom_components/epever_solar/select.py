@@ -58,7 +58,7 @@ class EpeverSolarSelect(CoordinatorEntity[EpeverSolarCoordinator], SelectEntity)
     @property
     def available(self) -> bool:
         current = self._current_value()
-        return super().available and current in self.values.values()
+        return super().available and self.coordinator.data_fresh and current in self.values.values()
 
     @property
     def current_option(self) -> str | None:

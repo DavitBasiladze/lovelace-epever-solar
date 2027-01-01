@@ -79,7 +79,7 @@ def _read(client: ModbusTcpClient, address: int, count: int, unit_id: int) -> li
         result = client.read_input_registers(
             address=address + offset, count=size, device_id=unit_id
         )
-        if result.isError() or len(result.registers) < size:
+        if result.function_code != 0x04 or result.isError() or len(result.registers) != size:
             raise ConnectionError(f"No Modbus response for 0x{address + offset:04X}")
         values.extend(result.registers[:size])
     return values
@@ -88,19 +88,18 @@ def _read(client: ModbusTcpClient, address: int, count: int, unit_id: int) -> li
 def _read_optional(
     client: ModbusTcpClient, address: int, count: int, unit_id: int
 ) -> list[int] | None:
-    """Read optional data in supported-size blocks; missing blocks stay unknown."""
+    """Skip only explicit unsupported-register responses; fail on lost frames."""
     values: list[int] = []
-    try:
-        for offset in range(0, count, 16):
-            size = min(16, count - offset)
-            result = client.read_input_registers(
-                address=address + offset, count=size, device_id=unit_id
-            )
-            if result.isError() or len(result.registers) < size:
-                return None
-            values.extend(result.registers[:size])
-    except Exception:
-        return None
+    for offset in range(0, count, 16):
+        size = min(16, count - offset)
+        result = client.read_input_registers(
+            address=address + offset, count=size, device_id=unit_id
+        )
+        if result.function_code == 0x84 and result.isError() and result.exception_code in (1, 2, 3):
+            return None
+        if result.function_code != 0x04 or result.isError() or len(result.registers) != size:
+            raise ConnectionError(f"Invalid optional Modbus reply at 0x{address + offset:04X}")
+        values.extend(result.registers)
     return values
 
 
@@ -124,8 +123,11 @@ def read_snapshot(host: str, port: int, unit_id: int = 1) -> dict[str, Any]:
                 count=min(16, MODE_COUNT - offset),
                 device_id=unit_id,
             )
-            if not result.isError() and len(result.registers) >= min(16, MODE_COUNT - offset):
-                modes.update(enumerate(result.registers, MODE_START + offset))
+            if result.function_code == 0x83 and result.isError() and result.exception_code in (1, 2, 3):
+                continue
+            if result.function_code != 0x03 or result.isError() or len(result.registers) != min(16, MODE_COUNT - offset):
+                raise ConnectionError(f"Invalid mode Modbus reply at 0x{MODE_START + offset:04X}")
+            modes.update(enumerate(result.registers, MODE_START + offset))
         return {"registers": registers, "modes": modes}
     finally:
         client.close()

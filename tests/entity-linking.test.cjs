@@ -186,3 +186,34 @@ test("an unassigned legacy card stays unlinked when multiple Epever devices make
   assert.equal(card._config.integration_device_id, undefined);
   assert.equal(card._entityId("pv_power"), null);
 });
+
+test("telemetry links to the same custom-named inverter and renders partial statistics", () => {
+  const entities = {}, states = {};
+  const add = (key, state, attributes = {}, domain = "sensor") => {
+    const id = `${domain}.cabin_${key}`;
+    entities[id] = registryEntity(id, "cabin", key);
+    states[id] = {state, attributes};
+    return id;
+  };
+  const pv = add("pv_power", "2000");
+  const fresh = add("data_fresh", "off", {}, "binary_sensor");
+  add("connection_status", "reconnecting");
+  add("connection_quality", "75");
+  add("generation_this_month", "12", {unit_of_measurement:"kWh", partial:true, period_start:"2027-01-01"});
+  add("battery_charge_energy_this_month", "2", {estimated:true, unit_of_measurement:"kWh"});
+  add("battery_runtime_remaining", "3");
+  const card = createCard({entities:{pv_power:pv}}, {entities,states});
+  assert.equal(card._entityId("data_fresh"), fresh);
+  const badge = {dataset:{}};
+  card.shadowRoot = {getElementById: () => badge, querySelectorAll: () => []};
+  const rendered = {};
+  card._text = (key, value) => rendered[key] = value;
+  card._statsPeriod = "month";
+  card._updateTelemetry();
+  assert.equal(rendered.connection, "RECONNECTING · STALE");
+  assert.equal(badge.dataset.status, "reconnecting");
+  assert.equal(rendered.statsRuntime, "—");
+  assert.equal(rendered.statsGeneration, "12 kWh · partial");
+  assert.equal(rendered.statsCharge, "≈ 2 kWh");
+  assert.match(rendered.statsCoverage, /2027-01-01/);
+});

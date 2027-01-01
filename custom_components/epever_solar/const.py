@@ -13,6 +13,10 @@ DEFAULT_PORT = 9999
 DEFAULT_UNIT_ID = 1
 SCAN_INTERVAL = timedelta(seconds=3)
 
+OPT_BATTERY_CAPACITY_KWH = "battery_capacity_kwh"
+OPT_BATTERY_RESERVE_SOC = "battery_reserve_soc"
+OPT_TARIFF = "electricity_tariff"
+
 INIT_SEQUENCE = bytes.fromhex("20020000")
 
 LIVE_START = 0x3000
