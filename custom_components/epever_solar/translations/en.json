@@ -1,11 +1,14 @@
 {
   "config": {
     "abort": {
-      "already_configured": "This inverter is already configured."
+      "already_configured": "This inverter is already configured.",
+      "endpoint_in_progress": "Another setup or reconfiguration is already using this endpoint."
     },
     "error": {
       "cannot_connect": "Could not connect. Check the IP address, TCP Server mode, port, and unit ID.",
-      "unknown": "An unexpected error occurred."
+      "unknown": "An unexpected error occurred.",
+      "endpoint_in_use": "This IP address, port and unit ID are already used by another configured inverter.",
+      "endpoint_in_progress": "Another setup or reconfiguration is already using this endpoint."
     },
     "step": {
       "user": {
@@ -13,6 +16,15 @@
         "description": "Enter the inverter's network details. The Wi-Fi adapter must be in TCP Server mode. After setup, add the Epever Solar Dashboard card to any dashboard from the card picker. Its sensors and charging, discharging, and battery SOC/Voltage controls are linked automatically.",
         "data": {
           "name": "Device name",
+          "host": "IP address or hostname",
+          "port": "TCP port",
+          "unit_id": "Modbus unit ID"
+        }
+      },
+      "reconfigure": {
+        "title": "Change inverter connection",
+        "description": "Enter the new connection details of the same physical inverter. After checking the connection, the integration reloads without changing the entity IDs, statistics or other settings. Add a different inverter separately.",
+        "data": {
           "host": "IP address or hostname",
           "port": "TCP port",
           "unit_id": "Modbus unit ID"
