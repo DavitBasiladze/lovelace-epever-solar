@@ -111,6 +111,9 @@ class ModbusCompatibilityTests(unittest.TestCase):
         self.thread.join(timeout=2)
         self.assertEqual(self.adapter.errors, [])
 
+    def test_polling_interval_is_three_seconds(self):
+        self.assertEqual(const.SCAN_INTERVAL.total_seconds(), 3)
+
     def test_snapshot_preserves_measurements_and_read_only_polling(self):
         result = modbus.read_snapshot(self.host, self.port, unit_id=7)
         self.assertEqual(result["registers"][0x3021], 523)
