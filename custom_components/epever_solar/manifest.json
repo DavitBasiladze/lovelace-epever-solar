@@ -8,6 +8,6 @@
   "documentation": "https://github.com/DavitBasiladze/lovelace-epever-solar",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/DavitBasiladze/lovelace-epever-solar/issues",
-  "requirements": ["pymodbus>=3.11.2,<3.14"],
-  "version": "1.0.14"
+  "requirements": ["pymodbus>=3.11.2,<3.18"],
+  "version": "1.0.15"
 }

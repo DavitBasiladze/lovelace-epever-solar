@@ -25,6 +25,8 @@ The PV, home, and grid display ranges are editable in the card settings: type an
 
 ## Compatibility
 
+Version 1.0.15 supports PyModbus 3.11.2 through 3.17.x, including the 3.17.0 requirement in Home Assistant 2027.1. The Wi-Fi adapter handshake was updated; existing sensor IDs, mode selectors, polling interval and card are unchanged.
+
 This release targets Epever HP-AH hybrid inverters using an Epever Wi-Fi adapter configured as a **TCP Server**. The confirmed device in the development setup is an HP5542-AH hybrid inverter. Other models may use different Modbus registers and are not claimed as compatible yet.
 
 The adapter must be reachable from Home Assistant on the local network. The default port is `9999` and the default Modbus unit ID is `1`.
