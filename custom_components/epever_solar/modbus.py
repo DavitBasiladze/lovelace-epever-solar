@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from pymodbus import FramerType
@@ -17,6 +18,57 @@ from .const import (
     MODE_OPTIONS,
     MODE_START,
 )
+
+
+# The Wi-Fi adapter requires the initialization bytes as a separate packet.
+_INIT_PAUSE_SECONDS = 0.25
+
+
+class EpeverClient(ModbusTcpClient):
+    """Initialize Epever RTU-over-TCP sessions on all supported PyModbus versions."""
+
+    def __init__(self, host: str, port: int) -> None:
+        self._handshake_pending = False
+        super().__init__(
+            host=host,
+            port=port,
+            timeout=3,
+            retries=1,
+            framer=FramerType.RTU,
+            trace_packet=self._trace_packet,
+        )
+
+    def _trace_packet(self, sending: bool, packet: bytes) -> bytes:
+        # Replace only the synthetic no-response read, never a real read/write.
+        if sending and self._handshake_pending:
+            self._handshake_pending = False
+            return INIT_SEQUENCE
+        return packet
+
+    def connect(self) -> bool:
+        if self.connected:
+            return True
+        if not super().connect():
+            return False
+        # PyModbus 3.17's sync client uses an async transport internally; its
+        # old raw send() no longer works. Use the supported trace hook instead.
+        # Connection approach adapted from zuzkins/ha-epever (MIT; see
+        # LICENSE.ha-epever for the copyright and license):
+        # https://github.com/zuzkins/ha-epever/commit/1c14d2970670408c1c8fae23ef5b49ab7a753ccd
+        self._handshake_pending = True
+        try:
+            self.read_input_registers(
+                address=LIVE_START, count=1, no_response_expected=True
+            )
+            if self._handshake_pending:
+                raise ConnectionError("Epever Wi-Fi adapter initialization was not sent")
+            time.sleep(_INIT_PAUSE_SECONDS)
+        except Exception:
+            self.close()
+            raise
+        finally:
+            self._handshake_pending = False
+        return True
 
 
 def _read(client: ModbusTcpClient, address: int, count: int, unit_id: int) -> list[int]:
@@ -54,13 +106,10 @@ def _read_optional(
 
 def read_snapshot(host: str, port: int, unit_id: int = 1) -> dict[str, Any]:
     """Read live measurements, available energy totals, and mode settings."""
-    client = ModbusTcpClient(
-        host=host, port=port, timeout=3, retries=1, framer=FramerType.RTU
-    )
+    client = EpeverClient(host, port)
     try:
         if not client.connect():
             raise ConnectionError(f"Could not connect to {host}:{port}")
-        client.send(INIT_SEQUENCE)
 
         registers = dict(enumerate(_read(client, LIVE_START, LIVE_COUNT, unit_id), LIVE_START))
         for address, count in ENERGY_BLOCKS:
@@ -95,13 +144,10 @@ def write_mode(host: str, port: int, unit_id: int, field: str, value: int) -> No
 
     address, shift, width = MODE_FIELDS[field]
     mask = ((1 << width) - 1) << shift
-    client = ModbusTcpClient(
-        host=host, port=port, timeout=3, retries=1, framer=FramerType.RTU
-    )
+    client = EpeverClient(host, port)
     try:
         if not client.connect():
             raise ConnectionError(f"Could not connect to {host}:{port}")
-        client.send(INIT_SEQUENCE)
         result = client.read_holding_registers(address=address, count=1, device_id=unit_id)
         if result.isError() or not result.registers:
             raise ConnectionError(f"Could not read setting 0x{address:04X}")
