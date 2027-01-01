@@ -18,6 +18,20 @@ jobs:
       - name: Test entity discovery with device registry data
         run: node --test tests/entity-linking.test.cjs
 
+  validate-card-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@1.62.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test mobile editor focus, language and live card preview
+        run: node --test tests/card-editor-browser.test.cjs
+
   validate-modbus:
     runs-on: ubuntu-latest
     strategy:

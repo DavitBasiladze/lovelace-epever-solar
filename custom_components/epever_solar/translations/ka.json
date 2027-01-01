@@ -1,0 +1,278 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "ეს ინვერტორი უკვე კონფიგურირებულია."
+    },
+    "error": {
+      "cannot_connect": "კავშირი ვერ დამყარდა. შეამოწმეთ IP მისამართი, TCP Server რეჟიმი, პორტი და მოწყობილობის ID.",
+      "unknown": "მოულოდნელი შეცდომა მოხდა."
+    },
+    "step": {
+      "user": {
+        "title": "Epever ინვერტორის დაკავშირება",
+        "description": "შეიყვანეთ ინვერტორის ქსელის მონაცემები. Wi-Fi ადაპტერი უნდა მუშაობდეს TCP Server რეჟიმში. დაყენების შემდეგ ბარათების სიიდან დაამატეთ Epever Solar Dashboard სასურველ დეშბორდზე. სენსორები და დატენვის, განმუხტვისა და SOC/ძაბვის მართვის რეჟიმები ავტომატურად უკავშირდება.",
+        "data": {
+          "name": "მოწყობილობის სახელი",
+          "host": "IP მისამართი ან ჰოსტის სახელი",
+          "port": "TCP პორტი",
+          "unit_id": "Modbus მოწყობილობის ID"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "grid_voltage": {
+        "name": "ქსელის ძაბვა"
+      },
+      "grid_current": {
+        "name": "ქსელის დენი"
+      },
+      "grid_frequency": {
+        "name": "ქსელის სიხშირე"
+      },
+      "grid_power": {
+        "name": "ქსელის სიმძლავრე"
+      },
+      "load_voltage": {
+        "name": "დატვირთვის ძაბვა"
+      },
+      "load_current": {
+        "name": "დატვირთვის დენი"
+      },
+      "load_frequency": {
+        "name": "დატვირთვის სიხშირე"
+      },
+      "load_power": {
+        "name": "დატვირთვის სიმძლავრე"
+      },
+      "battery_voltage": {
+        "name": "ბატარეის ძაბვა"
+      },
+      "battery_current": {
+        "name": "ბატარეის დენი"
+      },
+      "battery_state_of_charge": {
+        "name": "ბატარეის დამუხტვის დონე"
+      },
+      "battery_power": {
+        "name": "ბატარეის სიმძლავრე"
+      },
+      "pv1_voltage": {
+        "name": "PV1 ძაბვა"
+      },
+      "pv2_voltage": {
+        "name": "PV2 ძაბვა"
+      },
+      "pv1_current": {
+        "name": "PV1 დენი"
+      },
+      "pv2_current": {
+        "name": "PV2 დენი"
+      },
+      "pv1_power": {
+        "name": "PV1 სიმძლავრე"
+      },
+      "pv2_power": {
+        "name": "PV2 სიმძლავრე"
+      },
+      "pv_temperature": {
+        "name": "PV ტემპერატურა"
+      },
+      "charging_status": {
+        "name": "დატენვის სტატუსი"
+      },
+      "battery_flow": {
+        "name": "ბატარეის რეჟიმი"
+      },
+      "operating_mode": {
+        "name": "მუშაობის რეჟიმი"
+      },
+      "grid_status": {
+        "name": "ქსელის სტატუსი"
+      },
+      "pv_power": {
+        "name": "მზის სიმძლავრე"
+      },
+      "generation_today": {
+        "name": "გენერაცია დღეს"
+      },
+      "generation_total": {
+        "name": "გენერაციის ჯამი"
+      },
+      "usage_today": {
+        "name": "მოხმარება დღეს"
+      },
+      "usage_total": {
+        "name": "მოხმარების ჯამი"
+      },
+      "load_power_raw": {
+        "name": "დატვირთვის სიმძლავრე? (0x301B)"
+      },
+      "dc_bus_voltage": {
+        "name": "DC სალტის ძაბვა? (0x3020)"
+      },
+      "battery_temperature": {
+        "name": "ბატარეის ტემპერატურა? (0x3030)"
+      },
+      "temperature_3": {
+        "name": "ტემპერატურა 3? (0x3032)"
+      },
+      "temperature_4": {
+        "name": "ტემპერატურა 4? (0x3033)"
+      },
+      "pv1_energy_today": {
+        "name": "PV1 ენერგია დღეს"
+      },
+      "pv1_energy_total": {
+        "name": "PV1 ენერგიის ჯამი"
+      },
+      "pv2_energy_today": {
+        "name": "PV2 ენერგია დღეს"
+      },
+      "pv2_energy_total": {
+        "name": "PV2 ენერგიის ჯამი"
+      },
+      "utility_charging_today": {
+        "name": "ქსელით დატენვა დღეს"
+      },
+      "utility_charging_total": {
+        "name": "ქსელით დატენვის ჯამი"
+      },
+      "load_usage_today": {
+        "name": "დატვირთვის მოხმარება დღეს"
+      },
+      "load_usage_total": {
+        "name": "დატვირთვის მოხმარების ჯამი"
+      },
+      "connection_status": {
+        "name": "კავშირის სტატუსი",
+        "state": {
+          "online": "აქტიურია",
+          "degraded": "არასტაბილურია",
+          "reconnecting": "ხელახლა დაკავშირება",
+          "offline": "გათიშულია"
+        }
+      },
+      "connection_quality": {
+        "name": "კავშირის ხარისხი"
+      },
+      "response_time": {
+        "name": "რეაგირების დრო"
+      },
+      "consecutive_failures": {
+        "name": "ზედიზედ წარუმატებელი მოთხოვნები"
+      },
+      "last_successful_update": {
+        "name": "ბოლო წარმატებული განახლება"
+      },
+      "battery_runtime_remaining": {
+        "name": "ბატარეის დარჩენილი დრო (მიახლოებითი)"
+      },
+      "generation_this_month": {
+        "name": "გენერაცია ამ თვეში"
+      },
+      "generation_this_year": {
+        "name": "გენერაცია ამ წელს"
+      },
+      "load_usage_calculated_today": {
+        "name": "გამოთვლილი მოხმარება დღეს"
+      },
+      "load_usage_calculated_this_month": {
+        "name": "გამოთვლილი მოხმარება ამ თვეში"
+      },
+      "load_usage_calculated_this_year": {
+        "name": "გამოთვლილი მოხმარება ამ წელს"
+      },
+      "battery_charge_energy_today": {
+        "name": "ბატარეაში მიღებული ენერგია დღეს"
+      },
+      "battery_charge_energy_this_month": {
+        "name": "ბატარეაში მიღებული ენერგია ამ თვეში"
+      },
+      "battery_charge_energy_this_year": {
+        "name": "ბატარეაში მიღებული ენერგია ამ წელს"
+      },
+      "battery_charge_energy_total": {
+        "name": "ბატარეაში მიღებული ენერგია სულ"
+      },
+      "battery_discharge_energy_today": {
+        "name": "ბატარეიდან დახარჯული ენერგია დღეს"
+      },
+      "battery_discharge_energy_this_month": {
+        "name": "ბატარეიდან დახარჯული ენერგია ამ თვეში"
+      },
+      "battery_discharge_energy_this_year": {
+        "name": "ბატარეიდან დახარჯული ენერგია ამ წელს"
+      },
+      "battery_discharge_energy_total": {
+        "name": "ბატარეიდან დახარჯული ენერგია სულ"
+      },
+      "grid_import_energy_today": {
+        "name": "ქსელიდან მიღებული ენერგია დღეს"
+      },
+      "grid_import_energy_this_month": {
+        "name": "ქსელიდან მიღებული ენერგია ამ თვეში"
+      },
+      "grid_import_energy_this_year": {
+        "name": "ქსელიდან მიღებული ენერგია ამ წელს"
+      },
+      "grid_import_energy_total": {
+        "name": "ქსელიდან მიღებული ენერგია სულ"
+      },
+      "direct_solar_energy_today": {
+        "name": "მზის პირდაპირი ენერგია (მიახლოებითი) დღეს"
+      },
+      "direct_solar_energy_this_month": {
+        "name": "მზის პირდაპირი ენერგია (მიახლოებითი) ამ თვეში"
+      },
+      "direct_solar_energy_this_year": {
+        "name": "მზის პირდაპირი ენერგია (მიახლოებითი) ამ წელს"
+      },
+      "direct_solar_energy_total": {
+        "name": "მზის პირდაპირი ენერგია (მიახლოებითი) სულ"
+      },
+      "estimated_savings_today": {
+        "name": "მზის ენერგიით ეკონომია (მიახლოებითი) დღეს"
+      },
+      "estimated_savings_this_month": {
+        "name": "მზის ენერგიით ეკონომია (მიახლოებითი) ამ თვეში"
+      },
+      "estimated_savings_this_year": {
+        "name": "მზის ენერგიით ეკონომია (მიახლოებითი) ამ წელს"
+      }
+    },
+    "select": {
+      "charging_mode": {
+        "name": "დატენვის რეჟიმი"
+      },
+      "discharging_mode": {
+        "name": "განმუხტვის რეჟიმი"
+      },
+      "charge_control_mode": {
+        "name": "ბატარეის კონტროლის რეჟიმი"
+      }
+    },
+    "binary_sensor": {
+      "fault": {
+        "name": "შეცდომა"
+      },
+      "data_fresh": {
+        "name": "აქტუალური მონაცემები"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ენერგიის შეფასებები",
+        "description": "არასავალდებულო გამოთვლის მონაცემები. ისინი არ ცვლის ინვერტორის პარამეტრებს. მოცულობის ან ტარიფის ველში 0-ის შეყვანა შესაბამის შეფასებას გამორთავს. SOC-ის რეზერვი მხოლოდ გამოთვლისთვისაა; ინვერტორის SOC შეიძლება არაზუსტი იყოს. ტარიფი მიუთითეთ Home Assistant-ის ვალუტაში თითო kWh-ზე.",
+        "data": {
+          "battery_capacity_kwh": "ბატარეის მოცულობა (kWh)",
+          "battery_reserve_soc": "SOC-ის რეზერვი მხოლოდ გამოთვლისთვის (%)",
+          "electricity_tariff": "ელექტროენერგიის ტარიფი (ვალუტა/kWh)"
+        }
+      }
+    }
+  }
+}

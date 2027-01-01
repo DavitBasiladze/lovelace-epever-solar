@@ -217,3 +217,46 @@ test("telemetry links to the same custom-named inverter and renders partial stat
   assert.equal(rendered.statsCharge, "≈ 2 kWh");
   assert.match(rendered.statsCoverage, /2027-01-01/);
 });
+
+test("Georgian translates previously existing and new text while retaining canonical states", () => {
+  const card = createCard({language:"ka",entities:{pv_power:"sensor.pv"}}, {
+    entities:{}, states:{"sensor.pv":{state:"1500"}},
+  });
+  assert.equal(card._t("Solar panels"),"მზის პანელები");
+  assert.equal(card._t("Energy statistics"),"ენერგიის სტატისტიკა");
+  assert.equal(card._t("PV-Battery-Bypass"),"მზე → ბატარეა → ქსელი");
+  assert.equal(card._raw("pv_power"),"1500");
+  assert.equal(card._t("Battery undervoltage"),"ბატარეის დაბალი ძაბვა");
+  assert.equal(card._t("custom entity label"),"custom entity label");
+  card._config.language = "en";
+  assert.equal(card._t("Energy statistics"),"Energy statistics");
+});
+
+test("every declared fault and mode option has a Georgian display translation", () => {
+  const card = createCard({language:"ka"},{entities:{},states:{}});
+  const faultSource = readFileSync(path.join(__dirname,"../custom_components/epever_solar/binary_sensor.py"),"utf8");
+  const faultBits = faultSource.split("NOTICE_BITS:")[0];
+  const faults = [...faultBits.matchAll(/\d+: "([^"]+)"/g)].map(match=>match[1]);
+  for (const fault of faults) assert.notEqual(card._t(fault),fault,fault);
+  const modeSource = readFileSync(path.join(__dirname,"../custom_components/epever_solar/const.py"),"utf8");
+  const modeOptions = modeSource.split("MODE_OPTIONS = {")[1].split("MODE_NAMES")[0];
+  const options = [...modeOptions.matchAll(/"([^"]+)": \d+/g)].map(match=>match[1]);
+  for (const option of options) assert.notEqual(card._t(option),option,option);
+});
+
+test("scale validation accepts complete values and rejects empty, decimal and out-of-range drafts", () => {
+  const validate = vm.runInContext ? vm.runInNewContext("epeverScaleValue",context) : null;
+  // The browser test covers actual focus and edit events; this covers the parser.
+  assert.equal(validate("15000"),15000);
+  assert.equal(validate("45000"),45000);
+  assert.equal(validate(1000000),1000000);
+  for (const v of ["", "0", "1000001", "12.5","12a","-5"]) assert.equal(validate(v),null);
+});
+
+test("native Georgian translation has the same complete keys as English",()=>{
+  const translations=path.join(__dirname,"../custom_components/epever_solar/translations");
+  const en=JSON.parse(readFileSync(path.join(translations,"en.json"),"utf8"));
+  const ka=JSON.parse(readFileSync(path.join(translations,"ka.json"),"utf8"));
+  const leaves=(object,prefix="")=>Object.entries(object).flatMap(([key,value])=>typeof value==="object"?leaves(value,`${prefix}${key}.`):[`${prefix}${key}`]).sort();
+  assert.deepEqual(leaves(ka),leaves(en));
+});
