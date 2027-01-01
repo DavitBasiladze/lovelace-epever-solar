@@ -3,12 +3,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import json
 from pathlib import Path
 import shutil
 import tempfile
 from unittest.mock import AsyncMock, patch
 
 from homeassistant import loader
+from homeassistant.components.config.config_entries import (
+    ConfigManagerFlowIndexView, ConfigManagerFlowResourceView,
+)
 from homeassistant.config_entries import ConfigEntries, ConfigEntryState
 from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
@@ -66,13 +70,46 @@ async def main():
             validation_calls.append((host, port, unit))
             return host != FAILED["host"]
 
+        index_view = ConfigManagerFlowIndexView(hass.config_entries.flow)
+        resource_view = ConfigManagerFlowResourceView(hass.config_entries.flow)
+
+        def assert_serializable(form, expected_fields):
+            # Exercise the real HA HTTP response serializer, not just the
+            # Python flow. The old str.strip validator raised HTTP 500 here.
+            assert form["type"] == "form", form
+            payload = resource_view._prepare_result_json(form)
+            fields = {field["name"]: field for field in payload["data_schema"]}
+            assert set(fields) == set(expected_fields), fields
+            assert fields["host"]["type"] == "string", fields
+            return fields
+
+        async def open_ui_form(entry=None):
+            # Real frontend/API initialization path, no live HTTP server needed.
+            request = {"handler": DOMAIN}
+            if entry is not None:
+                request["entry_id"] = entry.entry_id
+            response = await index_view._post_impl(None, request)
+            assert response.status == 200, response
+            form = json.loads(response.body)
+            assert form["type"] == "form", form
+            assert form["step_id"] == ("reconfigure" if entry else "user"), form
+            fields = {field["name"]: field for field in form["data_schema"]}
+            assert set(fields) == (set(OLD) if entry else {"name", *OLD}), fields
+            assert fields["host"]["type"] == "string", fields
+            if entry is not None:
+                assert all(fields[k]["default"] == entry.data[k] for k in OLD), fields
+            return form
+
         async def add(name, connection):
             form = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+            assert_serializable(form, {"name", *OLD})
             return await hass.config_entries.flow.async_configure(
                 form["flow_id"], {"name": name, **connection})
         async def reconfigure(entry):
-            return await hass.config_entries.flow.async_init(
+            form = await hass.config_entries.flow.async_init(
                 DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id})
+            assert_serializable(form, OLD)
+            return form
 
         try:
             with (
@@ -83,7 +120,14 @@ async def main():
                       side_effect=AssertionError("Config flow must never write to inverter")),
             ):
                 assert await async_setup_component(hass, DOMAIN, {})
-                result = await add("Main Solar", OLD)
+                initial = await open_ui_form()
+                result = await hass.config_entries.flow.async_configure(
+                    initial["flow_id"], {"name": "Blank host", **OLD, "host": "   "})
+                assert result["errors"] == {"host": "invalid_host"}, result
+                assert_serializable(result, {"name", *OLD})
+                assert not validation_calls, validation_calls
+                hass.config_entries.flow.async_abort(initial["flow_id"])
+                result = await add("Main Solar", {**OLD, "host": f"  {OLD['host']}  "})
                 assert result["type"] == "create_entry", result
                 entry = result["result"]
                 await hass.async_block_till_done()
@@ -119,18 +163,32 @@ async def main():
                 for _ in range(3):
                     await coordinator.async_refresh()
                 assert not coordinator.data_fresh and not coordinator.last_update_success
+                # The real API initializes the reconfigure form and returns
+                # a JSON response with the existing connection details.
+                ui_form = await open_ui_form(entry)
+                checks_before = len(validation_calls)
+                blank = await hass.config_entries.flow.async_configure(
+                    ui_form["flow_id"], {**NEW, "host": "   "})
+                assert blank["errors"] == {"host": "invalid_host"}, blank
+                assert_serializable(blank, OLD)
+                assert len(validation_calls) == checks_before
+                assert entry.runtime_data is coordinator
+                hass.config_entries.flow.async_abort(ui_form["flow_id"])
+                print("PASS: native setup and reconfigure HTTP form responses serialize, including blank-host errors")
                 # Failed candidate: no persisted change and no reload.
                 form = await reconfigure(entry)
                 assert form["type"] == "form" and form["step_id"] == "reconfigure"
                 assert form["data_schema"]({}) == OLD, form["data_schema"]({})
                 result = await hass.config_entries.flow.async_configure(form["flow_id"], FAILED)
                 assert result["type"] == "form" and result["errors"]["base"] == "cannot_connect", result
+                assert_serializable(result, OLD)
                 assert result["data_schema"]({}) == FAILED
                 assert all(entry.data[k] == v for k, v in OLD.items())
                 assert entry.runtime_data is coordinator
                 assert entry.entry_id == eid and entry.unique_id == uid
                 # Successful correction of failed form reloads the same entry.
-                result = await hass.config_entries.flow.async_configure(form["flow_id"], NEW)
+                result = await hass.config_entries.flow.async_configure(
+                    form["flow_id"], {**NEW, "host": f"  {NEW['host']}  "})
                 assert result["type"] == "abort" and result["reason"] == "reconfigure_successful", result
                 await hass.async_block_till_done()
                 assert entry.state == ConfigEntryState.LOADED
@@ -170,6 +228,7 @@ async def main():
                 result = await hass.config_entries.flow.async_configure(
                     form["flow_id"], {**OTHER, "host": "INVERTER-B.LOCAL."})
                 assert result["type"] == "form" and result["errors"]["base"] == "endpoint_in_use", result
+                assert_serializable(result, OLD)
                 assert entry.runtime_data is new and entry.data["host"] == NEW["host"]
                 hass.config_entries.flow.async_abort(form["flow_id"])
 
@@ -198,6 +257,7 @@ async def main():
                     second = await reconfigure(other["result"])
                     conflict = await hass.config_entries.flow.async_configure(second["flow_id"], target)
                     assert conflict["type"] == "form" and conflict["errors"]["base"] == "endpoint_in_progress", conflict
+                    assert_serializable(conflict, OLD)
                     hass.config_entries.flow.async_abort(second["flow_id"])
                     release.set()
                     assert (await task)["reason"] == "reconfigure_successful"

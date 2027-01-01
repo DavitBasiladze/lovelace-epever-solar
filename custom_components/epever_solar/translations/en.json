@@ -5,6 +5,7 @@
       "endpoint_in_progress": "Another setup or reconfiguration is already using this endpoint."
     },
     "error": {
+      "invalid_host": "Enter an IP address or hostname.",
       "cannot_connect": "Could not connect. Check the IP address, TCP Server mode, port, and unit ID.",
       "unknown": "An unexpected error occurred.",
       "endpoint_in_use": "This IP address, port and unit ID are already used by another configured inverter.",

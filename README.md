@@ -23,7 +23,9 @@ The card shows solar, battery, grid, and home flow in one responsive view, plus 
 
 The PV, home, and grid display ranges are editable in the card settings: type a whole-watt value, then press Done/Enter or tap outside the field. The up/down controls change it by 1 W. The editor preserves focus while typing, validates the range (1–1,000,000 W), and keeps the last valid value if the entry is invalid. These values set the visual scale for the PV bar and Home/Grid rings only; they do not limit inverter output, and remain hidden on the dashboard. Daily **Load used** is calculated from the change in the cumulative load-energy counter since local midnight, so it remains useful when an inverter's daily counter stays at zero. Raw daily counters remain available in Diagnostics. Home Assistant recorder history is used to find the counter value at the start of the day; if that history is unavailable, the card uses a non-zero daily counter when provided. When added from the card picker, entity IDs are linked to the configured inverter automatically, including when the device has a custom name or entity IDs have been renamed.
 
-## Change the inverter IP address (1.0.19)
+## Change the inverter IP address (1.0.19+)
+
+Version 1.0.20 fixes an HTTP 500 error when opening the setup or Reconfigure form in the Home Assistant UI. It retains the existing entry and dashboard.
 
 If DHCP changes the Wi-Fi adapter's IP address, there is no need to delete and re-add the integration. Go to **Settings → Devices & services → Epever Solar → ⋮ → Reconfigure** and edit the address (or hostname), TCP port or unit ID. Existing values are prefilled. The integration first tests the new connection with a read; if validation fails, the previous configuration is kept. A successful change reloads only that integration entry.
 

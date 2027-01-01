@@ -34,7 +34,9 @@ def _connection_schema(values: dict[str, Any]) -> dict:
     """Share input validation between setup and reconfiguration."""
     host = vol.Required(CONF_HOST, default=values[CONF_HOST]) if CONF_HOST in values else vol.Required(CONF_HOST)
     return {
-        host: vol.All(str, str.strip, vol.Length(min=1)),
+        # The UI must serialize this schema. Strip and validate manually after
+        # submission; arbitrary callables in a Voluptuous schema cause HTTP 500.
+        host: str,
         vol.Required(CONF_PORT, default=values.get(CONF_PORT, DEFAULT_PORT)): vol.All(
             vol.Coerce(int), vol.Range(min=1, max=65535)
         ),
@@ -107,30 +109,34 @@ class EpeverSolarConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for the inverter name and network connection on first setup."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            endpoint = _endpoint(user_input)
-            if self._endpoint_configured(endpoint):
-                return self.async_abort(reason="already_configured")
-            if not self._claim_endpoint(endpoint):
-                return self.async_abort(reason="endpoint_in_progress")
-            await self.async_set_unique_id(self._new_unique_id(endpoint))
-            self._abort_if_unique_id_configured()
-            try:
-                await _validate(self.hass, user_input)
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected setup error")
-                errors["base"] = "unknown"
+            user_input = {**user_input, CONF_HOST: user_input[CONF_HOST].strip()}
+            if not user_input[CONF_HOST]:
+                errors[CONF_HOST] = "invalid_host"
             else:
+                endpoint = _endpoint(user_input)
                 if self._endpoint_configured(endpoint):
                     return self.async_abort(reason="already_configured")
-                return self.async_create_entry(
-                    title=user_input[CONF_NAME],
-                    data=user_input,
-                )
-            self.context.pop(_ENDPOINT_CONTEXT, None)
-            # A failed connection must not reserve the ID while the form is open.
-            await self.async_set_unique_id(None)
+                if not self._claim_endpoint(endpoint):
+                    return self.async_abort(reason="endpoint_in_progress")
+                await self.async_set_unique_id(self._new_unique_id(endpoint))
+                self._abort_if_unique_id_configured()
+                try:
+                    await _validate(self.hass, user_input)
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except Exception:
+                    _LOGGER.exception("Unexpected setup error")
+                    errors["base"] = "unknown"
+                else:
+                    if self._endpoint_configured(endpoint):
+                        return self.async_abort(reason="already_configured")
+                    return self.async_create_entry(
+                        title=user_input[CONF_NAME],
+                        data=user_input,
+                    )
+                self.context.pop(_ENDPOINT_CONTEXT, None)
+                # A failed connection must not reserve the ID while the form is open.
+                await self.async_set_unique_id(None)
 
         values = user_input or {}
         schema = vol.Schema({
@@ -154,8 +160,11 @@ class EpeverSolarConfigFlow(ConfigFlow, domain=DOMAIN):
             # Accept only connection settings; name, unique_id, entry_id and
             # options are deliberately not part of this update.
             connection = {key: user_input[key] for key in (CONF_HOST, CONF_PORT, CONF_UNIT_ID)}
+            connection[CONF_HOST] = connection[CONF_HOST].strip()
             endpoint = _endpoint(connection)
-            if self._endpoint_configured(endpoint, exclude=entry.entry_id):
+            if not connection[CONF_HOST]:
+                errors[CONF_HOST] = "invalid_host"
+            elif self._endpoint_configured(endpoint, exclude=entry.entry_id):
                 errors["base"] = "endpoint_in_use"
             elif not self._claim_endpoint(endpoint):
                 errors["base"] = "endpoint_in_progress"
