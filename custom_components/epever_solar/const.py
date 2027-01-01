@@ -11,7 +11,7 @@ CONF_UNIT_ID = "unit_id"
 DEFAULT_NAME = "Epever Solar"
 DEFAULT_PORT = 9999
 DEFAULT_UNIT_ID = 1
-SCAN_INTERVAL = timedelta(seconds=5)
+SCAN_INTERVAL = timedelta(seconds=3)
 
 INIT_SEQUENCE = bytes.fromhex("20020000")
 
