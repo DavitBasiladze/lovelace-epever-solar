@@ -8,6 +8,7 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -68,7 +69,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add the inverter problem sensor."""
-    async_add_entities([EpeverFaultSensor(entry.runtime_data)])
+    async_add_entities([EpeverFaultSensor(entry.runtime_data), EpeverFreshnessSensor(entry.runtime_data)])
 
 
 class EpeverFaultSensor(CoordinatorEntity[EpeverSolarCoordinator], BinarySensorEntity):
@@ -109,6 +110,10 @@ class EpeverFaultSensor(CoordinatorEntity[EpeverSolarCoordinator], BinarySensorE
         ]
 
     @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.data_fresh
+
+    @property
     def is_on(self) -> bool:
         return bool(self._active_faults())
 
@@ -118,3 +123,31 @@ class EpeverFaultSensor(CoordinatorEntity[EpeverSolarCoordinator], BinarySensorE
             "active_faults": self._active_faults(),
             "active_notices": self._active_notices(),
         }
+
+class EpeverFreshnessSensor(CoordinatorEntity[EpeverSolarCoordinator], BinarySensorEntity):
+    """True only while inverter data is trustworthy for automation."""
+
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_has_entity_name = True
+    _attr_translation_key = "data_fresh"
+    _attr_name = "Data Fresh"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry.unique_id}_data_fresh"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, coordinator.entry.unique_id)},
+            name=coordinator.entry.data[CONF_NAME],
+            manufacturer="Epever",
+            model="HP Hybrid Inverter",
+            configuration_url=f"http://{coordinator.entry.data[CONF_HOST]}",
+        )
+
+    @property
+    def available(self):
+        return True
+
+    @property
+    def is_on(self):
+        return self.coordinator.data_fresh

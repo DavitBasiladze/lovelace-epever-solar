@@ -7,12 +7,13 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_UNIT_ID, DEFAULT_NAME, DEFAULT_PORT, DEFAULT_UNIT_ID, DOMAIN
 from .modbus import validate_device
+from .const import OPT_BATTERY_CAPACITY_KWH, OPT_BATTERY_RESERVE_SOC, OPT_TARIFF
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,6 +38,12 @@ class EpeverSolarConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up a new Epever Solar device."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return EpeverSolarAnalyticsOptions()
+
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -77,4 +84,24 @@ class EpeverSolarConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=schema,
             errors=errors,
             description_placeholders={"default_port": str(DEFAULT_PORT)},
+        )
+
+
+class EpeverSolarAnalyticsOptions(OptionsFlow):
+    """Optional estimate inputs, not writes to the inverter."""
+
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+        options = self.config_entry.options
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({
+                vol.Required(OPT_BATTERY_CAPACITY_KWH, default=options.get(OPT_BATTERY_CAPACITY_KWH, 0.0)):
+                    vol.All(vol.Coerce(float), vol.Range(min=0, max=10000)),
+                vol.Required(OPT_BATTERY_RESERVE_SOC, default=options.get(OPT_BATTERY_RESERVE_SOC, 0.0)):
+                    vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+                vol.Required(OPT_TARIFF, default=options.get(OPT_TARIFF, 0.0)):
+                    vol.All(vol.Coerce(float), vol.Range(min=0, max=1000)),
+            }),
         )
